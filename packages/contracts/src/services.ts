@@ -20,4 +20,5 @@ export const serviceSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
+export const serviceListSchema = z.array(serviceSchema);
 export type Service = z.infer<typeof serviceSchema>;

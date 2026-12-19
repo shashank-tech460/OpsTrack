@@ -54,8 +54,9 @@ An incident records the affected environment as `production`, `staging`, or `dev
 
 - `routes/` defines canonical paths and allowlisted post-login destinations. The root opens the protected workspace. `layouts/` provides the public sign-in and status frame and the authenticated workspace shell. The existing health screen is public at `/status`.
 - `auth/` owns session restoration, login/logout, route guards, and the current user through React context. The browser holds the HTTP-only session cookie. The frontend keeps the CSRF token only in memory, rechecks the session when the document becomes visible, and clears the session on an authenticated `AUTH_REQUIRED` response or when its fixed lifetime elapses. A session-check outage has an explicit retry. The API enforces roles independently of navigation.
-- `api/` owns same-origin JSON requests, shared schema validation, scoped CSRF headers, error codes and request IDs, caller cancellation, and request timeouts. Authentication checks can reconcile an uncertain login without resubmitting credentials automatically.
-- `components/ui/` defines the Tailwind primitives for buttons, labeled fields, cards, badges, notices, and empty states. The responsive shell uses a native modal dialog for mobile navigation. `features/` holds the health screen and development placeholders for Dashboard, Incidents, and Services.
+- `api/` owns same-origin JSON requests, shared schema validation, scoped CSRF headers, error codes and request IDs, caller cancellation, and request timeouts. Incident list reads validate the complete `data` and `meta` envelope. Incident creation checks the returned strong ETag in the incident API module.
+- `components/ui/` defines the Tailwind primitives for buttons, labeled native fields, cards, badges, notices, and empty states. Mobile navigation and service editing use native dialogs. `features/` holds the health screen, service management, incident browsing and reporting, and the Dashboard placeholder.
+- The service catalog reader is shared by management, incident filters, and reporting. Reads stay local to each screen and cancel superseded requests. The incident list encodes applied filters, sort, and page in the URL. Forms keep drafts locally and require an explicit decision before retrying an incident write with an unconfirmed outcome.
 
 ## Known limitations
 

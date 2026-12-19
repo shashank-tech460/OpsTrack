@@ -2,9 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { on, once } from 'node:events';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
-import { createApp } from '../../apps/api/src/app.js';
-import { createAuthentication } from '../../apps/api/src/auth/router.js';
-import { provisionAccount } from '../../apps/api/src/auth/users.js';
+import { createApp, initializeApiRoutes } from '../../apps/api/src/app.js';
+import { provisionAccount, userModel } from '../../apps/api/src/auth/users.js';
 import { isDatabaseReady } from '../../apps/api/src/database.js';
 import { openTestDatabase } from '../../apps/api/test/test-database.js';
 
@@ -27,7 +26,8 @@ async function run() {
       APP_ORIGIN: origin,
       SESSION_SECRET: randomBytes(32).toString('base64url'),
     } as const;
-    const { router, users } = await createAuthentication(database.connection, config);
+    const routes = await initializeApiRoutes(database.connection, config);
+    const users = userModel(database.connection);
     const member = {
       email: 'browser.member@example.test',
       displayName: 'Browser Member',
@@ -47,7 +47,7 @@ async function run() {
       'request',
       createApp({
         config,
-        authRouter: router,
+        ...routes,
         checkDatabase: () => isDatabaseReady(database.connection),
         webDirectory: resolve(import.meta.dirname, '../../apps/web/dist'),
         logger: { info: () => {}, error: () => {} },

@@ -1,4 +1,4 @@
-import { Blocks, LayoutDashboard, MapPinOff, Siren } from 'lucide-react';
+import { LayoutDashboard, MapPinOff } from 'lucide-react';
 import { Link } from 'react-router';
 import { PageHeader } from '../../components/page-header';
 import { buttonClassName } from '../../components/ui/button';
@@ -7,8 +7,6 @@ import { paths } from '../../routes/paths';
 
 const sections = {
   dashboard: { title: 'Dashboard', description: 'Operational overview', icon: LayoutDashboard },
-  incidents: { title: 'Incidents', description: 'Incident tracking and response', icon: Siren },
-  services: { title: 'Services', description: 'Service catalog administration', icon: Blocks },
 };
 
 export function DevelopmentPage({ section }: { section: keyof typeof sections }) {

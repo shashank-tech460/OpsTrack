@@ -44,7 +44,7 @@ export function WorkspaceNavigation({
             <NavLink
               key={path}
               to={path}
-              end
+              end={path !== paths.incidents}
               onClick={onNavigate}
               className={({ isActive }) =>
                 `flex min-h-11 items-center gap-3 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-offset-0 ${isActive ? 'border-accent-line bg-accent-wash text-accent-strong' : 'border-transparent text-muted hover:bg-panel hover:text-ink'}`

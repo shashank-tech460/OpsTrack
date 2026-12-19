@@ -1,4 +1,9 @@
-import { API_BASE_PATH, apiErrorSchema, apiSuccessSchema } from '@opstrack/contracts';
+import {
+  API_BASE_PATH,
+  apiErrorSchema,
+  apiPageSchema,
+  apiSuccessSchema,
+} from '@opstrack/contracts';
 import type { ApiErrorResponse, ZodType } from '@opstrack/contracts';
 
 export class ApiClientError extends Error {
@@ -88,16 +93,25 @@ function unexpectedResponse(response: Response) {
   );
 }
 
+async function requestEnvelope<T>(
+  path: `/${string}`,
+  schema: ZodType<T>,
+  options: RequestOptions,
+): Promise<{ envelope: T; headers: Headers }> {
+  const { response, body } = await send(path, options);
+  requireSuccess(response, body);
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw unexpectedResponse(response);
+  return { envelope: parsed.data, headers: response.headers };
+}
+
 export async function apiRequest<T>(
   path: `/${string}`,
   schema: ZodType<T>,
   options: RequestOptions = {},
 ): Promise<{ data: T; headers: Headers }> {
-  const { response, body } = await send(path, options);
-  requireSuccess(response, body);
-  const parsed = apiSuccessSchema(schema).safeParse(body);
-  if (!parsed.success) throw unexpectedResponse(response);
-  return { data: parsed.data.data, headers: response.headers };
+  const { envelope, headers } = await requestEnvelope(path, apiSuccessSchema(schema), options);
+  return { data: envelope.data, headers };
 }
 
 export async function apiGet<T>(path: `/${string}`, schema: ZodType<T>, signal: AbortSignal) {
@@ -120,6 +134,12 @@ export function createSessionClient(csrfToken: string, onExpired: () => void) {
     request<T>(path: `/${string}`, schema: ZodType<T>, options: RequestOptions = {}) {
       return apiRequest(path, schema, sessionOptions(options)).catch(handleError);
     },
+    async page<T>(path: `/${string}`, item: ZodType<T>, signal: AbortSignal) {
+      const { envelope } = await requestEnvelope(path, apiPageSchema(item), { signal }).catch(
+        handleError,
+      );
+      return envelope;
+    },
     async noContent(path: `/${string}`, options: RequestOptions) {
       try {
         const { response, body } = await send(path, sessionOptions(options));
@@ -130,4 +150,15 @@ export function createSessionClient(csrfToken: string, onExpired: () => void) {
       }
     },
   };
+}
+
+export type SessionClient = ReturnType<typeof createSessionClient>;
+
+export function isUncertainMutation(error: unknown): boolean {
+  return (
+    !(error instanceof ApiClientError) ||
+    error.status === null ||
+    error.status >= 500 ||
+    error.code === 'INVALID_RESPONSE'
+  );
 }

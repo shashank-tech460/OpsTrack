@@ -16,3 +16,7 @@ export const pageMetaSchema = z.object({
 
 export type PageMeta = z.infer<typeof pageMetaSchema>;
 export type ApiPage<T> = { data: T[]; meta: PageMeta };
+
+export function apiPageSchema<T>(item: z.ZodType<T>) {
+  return z.object({ data: z.array(item), meta: pageMetaSchema });
+}

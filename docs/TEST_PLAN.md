@@ -27,7 +27,7 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## Browser workflows — Playwright
 
-Phase 06 runs `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the real Express authentication router from one loopback origin, with generated MongoDB namespaces and runtime-only synthetic credentials. It covers login, session reload, route and role guards, logout and CSRF, expiry, failure recovery, and mobile navigation. A few browser request intercepts inject transport and server failures. No external development server is required.
+Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the production route initialization for Express authentication, services, and incidents from one loopback origin. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Phase 07B extends the authentication, status, and shell coverage with service create and rename, incident reporting, combined filters, pagination, browser history, stale response handling, and desktop and mobile checks. Browser request intercepts cover failure paths, including loss of an incident creation response after the API committed the report.
 
 The following workflows are acceptance gates for the remaining feature screens.
 

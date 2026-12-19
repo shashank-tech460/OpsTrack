@@ -4,7 +4,7 @@ OpsTrack is a single-team cloud incident tracker for operations teams. It gives 
 
 ## Current status
 
-OpsTrack includes a React sign-in flow and responsive member/admin workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Operators provision accounts locally. The Dashboard, Incidents, and Services screens are development placeholders.
+OpsTrack includes a React sign-in flow and responsive member/admin workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Operators provision accounts locally. Administrators create and rename services. Signed-in users can report incidents and browse them with title-prefix search, filters, and pagination. Incident detail, lifecycle controls, and dashboard analytics are planned.
 
 | Layer                   | Stack                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |
@@ -72,6 +72,6 @@ npm run build
 
 For production, supply `NODE_ENV=production`, the public HTTPS `APP_ORIGIN`, `TRUSTED_PROXY_IP` for the directly connected HTTPS proxy, a stable `SESSION_SECRET`, and the MongoDB connection settings for a distinct database. Run `npm start` after building. Keep the Express listener private and configure the proxy to overwrite client-supplied forwarding headers. Express serves the SPA and API from that listener.
 
-`npm run test:e2e` builds the web bundle and runs the authentication and status checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
+`npm run test:e2e` builds the web bundle and runs the authentication, status, service catalog, and incident checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
 
-The first qualifying Code0 activity was architecture planning. [Code0 assessment evidence](docs/CODE0_USAGE.md)
+Code0 contributed architecture planning, a core API plan with a partial contract, and a read-only frontend workflow review. [Code0 assessment evidence](docs/CODE0_USAGE.md)

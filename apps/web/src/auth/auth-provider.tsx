@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ApiClientError, createSessionClient, requiresSignIn } from '../api/client';
+import type { SessionClient } from '../api/client';
 import { readSession, signIn } from './session-api';
 import type { LoginCredentials, Session } from './session-api';
 
@@ -12,7 +13,7 @@ type AuthState =
 
 type Auth = {
   state: AuthState;
-  client: ReturnType<typeof createSessionClient> | null;
+  client: SessionClient | null;
   retry: () => void;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => Promise<void>;
@@ -24,6 +25,12 @@ export function useAuth() {
   const auth = useContext(AuthContext);
   if (!auth) throw new Error('AuthProvider is required.');
   return auth;
+}
+
+export function useSessionClient() {
+  const { client } = useAuth();
+  if (!client) throw new Error('An authenticated route is required.');
+  return client;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

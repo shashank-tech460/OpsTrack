@@ -207,6 +207,18 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Workspace typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build retained the two existing Zod annotation warnings. Phase 05B remains the source of the **80 of 80** backend regression result. Phase 06 changed no backend code or dependencies and used the local commit subject `feat: establish frontend design and authentication`.
 - Checklist item A10 is now verified by the frontend architecture review and the sign-in trace through React, Express, and MongoDB. The checklist has **12 verified and 16 pending**. This was regular Codex CLI work. The verified Code0 activity count is **2**.
 
+### Phase 07B — Service catalog, incident browsing, and reporting
+
+**Outcome: PASS.** From baseline `4dae79d`, delivered the admin service catalog and member/admin incident browsing and reporting workflows.
+
+- Admins can create and rename services with shared validation, duplicate-name feedback, and safe read retries. The catalog reader also supplies member-visible service choices. Renames resolve to the same incident service ID and the last committed name.
+- Incident browsing uses real paginated summaries, URL-backed literal prefix search, status, severity, environment and service filters, and supported sorting. Applied filters and page restore through Back, Forward, and reload. Superseded reads are canceled and stale completions are ignored. The list shows the title, service, status, severity, environment, assignee, and UTC update time.
+- `/incidents/new` uses the shared create schema, native controls, field-level server errors, and submission guards. An unconfirmed write keeps the draft and requires an explicit decision before resubmission. Successful reports open the incident list sorted by newest report. The login return-path allowlist explicitly admits this child route and retains same-origin checks. The shared API client validates pagination metadata, and the incident API module checks the creation ETag.
+- Installed Edge passed **9 of 9 targeted tests** and **21 of 21 tests in the complete browser suite** across four files. The fixture initializes the production authentication, service, and incident routers with guarded per-test MongoDB namespaces. Verified desktop and 390px mobile layouts, keyboard navigation and focus restoration, labels and associated field errors, history restoration, stable identifiers, and response ordering. A deliberately lost creation response left one persisted incident and the draft available for review.
+- An intermediate run caught a keyboard-test timing issue during catalog loading. The test now waits for Submit to become enabled. It passed all three focused repetitions before the final 21-test run.
+- Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build retained the two existing Zod annotation warnings. Phase 05B supplies the **80 of 80** backend regression baseline. Phase 07B changed no backend implementation or dependencies.
+- Independently verified Code0 Activity 03 as the read-only frontend review. Regular Codex CLI implemented the scope and ran verification. A15 is verified and brings the checklist to **13 verified and 15 pending**. The local commit subject is `feat: implement service catalog and incident reporting`. [Activity 03 evidence](docs/CODE0_USAGE.md#activity-03--read-only-frontend-workflow-review)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -219,20 +231,26 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 05A — Core backend implementation recovery | Completed · PASS | Service catalog, versioned incident workflow, environment filters, persistence, and isolated verification. |
 | 05B — Independent backend verification | Completed · PASS | Corrected three input and error-handling defects, verified Activity 02, and passed backend gates. |
 | 06 — Frontend foundation and authentication | Completed · PASS | Implemented sign-in, role-aware navigation, shared UI, and the typed API client. Passed 12 browser tests. |
-| 07 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
+| 07B — Service catalog, incident browsing, and reporting | Completed · PASS | Verified the catalog, incident list, reporting, and Code0 Activity 03. |
+| 07C — Incident detail and lifecycle workflows | Pending | Build incident detail, edit, assignment, and lifecycle controls. |
+| 08 — Dashboard and analytics | Pending | Implement and verify the dashboard API and frontend. |
+| 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
+| 10 — Comprehensive QA and CI | Pending | Run the full acceptance suite and verify CI. |
+| 11 — Final documentation and visual polish | Pending | Complete README, demo evidence, and final UI review. |
+| 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
 
-- Two of the required 3–5 Code0 activities are verified. At least one further qualifying activity needs evidence and independent verification.
-- Frontend service and incident workflows, dashboard data, full workflow QA, and CI remain pending. Login throttling uses in-process counters for the single-process deployment.
+- Incident detail and lifecycle UI, dashboard data, full workflow QA, and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form. Offset pagination can shift as other users change records.
+- Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
 - Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
 
 ## Code0 activity tracking
 
-**Verified qualifying activities** — 2 of the required 3–5. Activity 01 covers architecture planning. Activity 02 covers the core API plan and partial service contract. The record distinguishes the two reported editing failures from the implementation completed by regular Codex CLI. [Activity records](docs/CODE0_USAGE.md)
+**Verified qualifying activities** — 3 of the required 3–5. Activity 01 covers architecture planning. Activity 02 covers the core API plan and partial service contract. Activity 03 covers a read-only frontend workflow review. The evidence distinguishes Code0's contributions from regular Codex CLI implementation and verification. [Activity records](docs/CODE0_USAGE.md)
 
 ## Next recommended phase
 
-Integrate the catalog and incident workflows in React, then add the dashboard and run end-to-end QA and CI. Record a third genuine Code0 development activity with independent verification.
+Phase 07C covers incident detail, editing, assignment, lifecycle transitions, and conditional-write conflict handling.

@@ -48,14 +48,28 @@ Regular Codex CLI completed the models, routes, incident contracts, and integrat
 
 **Outcome: verified as a qualifying planning and partial contract activity.** The plan and source changes support this scope. The Auto and Normal editing failures are candidate-reported and the extension transcript, execution metrics, and cause of those failures are unavailable.
 
-## Remaining activity slots
+## Activity 03 — Read-only frontend workflow review
 
-### Activity 03 — Pending
+The candidate supplied a summary of the Code0 review for Phase 07B. The reported execution took **2 minutes 7 seconds**, with **142k tokens** and **23 tools**. The candidate reported that Code0 modified zero files and ran zero tests. Independent review on 19 December 2026 checked the nine findings against the clean `4dae79d` baseline, the API contracts, and the application routes.
 
-Record the task, contribution, verification, actual result, and evidence reference after use.
+| Code0 finding or recommendation | Independent verification and disposition |
+| --- | --- |
+| `apiRequest` drops sibling pagination metadata. | Confirmed. The baseline parser unwraps `data`. Added a separate authenticated page reader that validates `{ data, meta }` through the shared schema and retains the ordinary response behavior for existing callers. |
+| Login restores exact top-level paths only. | Confirmed. Added the explicitly supported `/incidents/new` destination and kept same-origin and path checks. Preserved the Incidents navigation state on that child route. |
+| The Playwright fixture mounts only authentication. | Confirmed. The fixture now uses production route initialization for authentication, services, and incidents. Each test still receives a guarded, isolated MongoDB namespace. |
+| Keep request state feature-local and form drafts form-local. | Adopted. The shared read hook owns cancellation per mounted screen. The URL holds applied filters and pagination, and report fields stay in the form. |
+| Keep ETag handling in the incident API module. | Adopted for the creation response. The module checks the strong tag against the returned incident ID and version. Conditional writes belong to the later detail workflow. |
+| Reuse UI primitives and native controls. | Adopted. Extended the field primitives with native select and textarea support. Service create and rename use a native dialog. |
+| Keep filters in the URL. | Adopted. Only supported singleton values reach the API. Filter changes reset the page. Browser history restores the applied filters and page. |
+| Avoid automatic retries for unsafe mutations. | Adopted. A report with an unconfirmed result keeps its draft and requires a manual decision after checking the list. A service save with an unconfirmed result prompts a fresh catalog read. |
+| Service renames use last-committed behavior. | Confirmed in the documented contract and router. A browser test opened a rename dialog, committed a second name through the API, then saved the original dialog. The final name matched the later write and the incident still resolved the same service ID. |
 
-### Activities 04 and 05 — Optional, pending
+Regular Codex CLI implemented and tested the workflows. Nine targeted Edge tests passed, then the complete browser suite passed **21 of 21**. Tests exercised the real routers with isolated databases and verified the review findings about pagination, routing, stale reads, and uncertain writes. The supplied summary and candidate-reported metrics are the activity record. [Phase 07B results](../CODEX_PROGRESS.md#phase-07b--service-catalog-incident-browsing-and-reporting)
+
+**Outcome: verified as a qualifying read-only design review.**
+
+## Activities 04 and 05 — Optional, pending
 
 Use these slots only for qualifying development tasks that actually occur.
 
-**Count** — 2 verified qualifying activities toward the required 3–5.
+**Count** — 3 verified qualifying activities toward the required 3–5.

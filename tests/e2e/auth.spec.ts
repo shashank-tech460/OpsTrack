@@ -1,14 +1,8 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
-
-async function signIn(page: Page, account: { email: string; password: string }) {
-  await page.getByLabel('Email address').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-}
+import { signIn } from './workflow-helpers.js';
 
 test('protects a deep link and returns to it after real login', async ({ page, opsTrack }) => {
-  await page.goto('/incidents?view=all#latest');
+  await page.goto('/incidents?status=open&sort=created_asc#incident-filters');
   await expect(page).toHaveURL('/login');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Email address')).toBeFocused();
@@ -25,11 +19,11 @@ test('protects a deep link and returns to it after real login', async ({ page, o
   expect(login.status()).toBe(200);
   expect(await login.request().headerValue('X-OpsTrack-Intent')).toBe('login');
   expect(await login.request().headerValue('Origin')).toBe(opsTrack.origin);
-  await expect(page).toHaveURL('/incidents?view=all#latest');
+  await expect(page).toHaveURL('/incidents?status=open&sort=created_asc#incident-filters');
   await expect(page.getByRole('heading', { name: 'Incidents' })).toBeVisible();
-  await expect(
-    page.getByText('The incidents screen is a temporary development placeholder.'),
-  ).toBeVisible();
+  await expect(page.getByLabel('Status')).toHaveValue('open');
+  await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
+  await expect(page.getByRole('heading', { name: 'No matching incidents' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Incidents' })).toHaveAttribute(
     'aria-current',
     'page',

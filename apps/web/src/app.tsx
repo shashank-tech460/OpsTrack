@@ -2,6 +2,9 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/auth-provider';
 import { LoginPage } from './auth/login-page';
 import { RequireAdmin, RequireSession } from './auth/session-gates';
+import { IncidentsPage } from './features/incidents/incidents-page';
+import { ReportIncidentPage } from './features/incidents/report-incident-page';
+import { ServicesPage } from './features/services/services-page';
 import { StatusPage } from './features/status/status-page';
 import { DevelopmentPage, NotFoundPage } from './features/workspace/workspace-pages';
 import { PublicLayout } from './layouts/public-layout';
@@ -20,9 +23,10 @@ export function App() {
           <Route element={<WorkspaceLayout />}>
             <Route index element={<Navigate to={paths.dashboard} replace />} />
             <Route path={paths.dashboard} element={<DevelopmentPage section="dashboard" />} />
-            <Route path={paths.incidents} element={<DevelopmentPage section="incidents" />} />
+            <Route path={paths.incidents} element={<IncidentsPage />} />
+            <Route path={paths.reportIncident} element={<ReportIncidentPage />} />
             <Route element={<RequireAdmin />}>
-              <Route path={paths.services} element={<DevelopmentPage section="services" />} />
+              <Route path={paths.services} element={<ServicesPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

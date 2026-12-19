@@ -1,0 +1,332 @@
+import { apiPageSchema, incidentSummarySchema } from '@opstrack/contracts';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.js';
+import { seedIncident, seedService, signIn, signInApi } from './workflow-helpers.js';
+
+async function fillReport(page: Page, service: string, title: string) {
+  await page.getByLabel('Incident title').fill(title);
+  await page.getByLabel('Affected service').selectOption(service);
+  await page.getByLabel('Environment').selectOption('staging');
+  await page.getByLabel('Severity').selectOption('SEV2');
+  await page.getByLabel('Description').fill('Requests are timing out in the staging gateway.');
+}
+
+test('validates a report, preserves fields on server rejection and saves once under repeated clicks', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Staging ingress');
+  await page.goto('/incidents/new');
+  await signIn(page, opsTrack.member);
+  await expect(page).toHaveURL('/incidents/new');
+  await expect(page.getByRole('link', { name: 'Incidents', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const submit = page.getByRole('button', { name: 'Submit incident' });
+  await expect(submit).toBeEnabled();
+  await submit.press('Enter');
+  await expect(page.getByLabel('Incident title')).toBeFocused();
+  await expect(page.getByLabel('Incident title')).toHaveAccessibleDescription(
+    'Enter an incident title of 3 to 120 characters.',
+  );
+  await expect(page.getByLabel('Affected service')).toHaveAccessibleDescription(
+    'Select an affected service.',
+  );
+  await expect(page.getByLabel('Description')).toHaveAccessibleDescription(
+    'Enter a description of 1 to 4,000 characters.',
+  );
+
+  const title = 'Gateway health checks timing out';
+  await fillReport(page, service.id, title);
+  await page.route(
+    '**/api/v1/incidents',
+    (route) =>
+      route.fulfill({
+        status: 422,
+        json: {
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: 'The request contains invalid input.',
+            requestId: 'report-validation-test',
+            fields: { description: ['Review the description.'] },
+          },
+        },
+      }),
+    { times: 1 },
+  );
+  await submit.click();
+  await expect(page.getByLabel('Description')).toHaveAccessibleDescription(
+    'Review the description.',
+  );
+  await expect(page.getByLabel('Description')).toBeFocused();
+  await expect(page.getByLabel('Incident title')).toHaveValue(title);
+  await expect(page.getByLabel('Affected service')).toHaveValue(service.id);
+  await expect(page.getByLabel('Description')).toHaveValue(
+    'Requests are timing out in the staging gateway.',
+  );
+
+  let posts = 0;
+  let continueWrite = () => {};
+  const held = new Promise<void>((resolve) => {
+    continueWrite = resolve;
+  });
+  await page.route('**/api/v1/incidents', async (route) => {
+    if (route.request().method() === 'POST') {
+      posts++;
+      await held;
+    }
+    await route.continue();
+  });
+  try {
+    await submit.dblclick();
+    await expect(page.getByRole('button', { name: 'Reporting…' })).toBeDisabled();
+  } finally {
+    continueWrite();
+  }
+  await expect(page).toHaveURL('/incidents?sort=created_desc');
+  await expect(page.getByRole('status').filter({ hasText: 'Reported incident' })).toContainText(
+    title,
+  );
+  expect(posts).toBe(1);
+  await page.reload();
+  const row = page.getByRole('row', { name: new RegExp(title) });
+  await expect(row).toContainText('Staging ingress');
+  await expect(row).toContainText('Staging');
+  await expect(row).toContainText('SEV2');
+  await expect(row).toContainText('Open');
+  await expect(row).toContainText('Unassigned');
+  await expect(row.locator('time')).toHaveAttribute('datetime', /T.*Z$/);
+});
+
+test('keeps the draft and blocks automatic resubmission after a committed response is lost', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Worker scheduler');
+  await page.goto('/incidents/new');
+  await signIn(page, opsTrack.member);
+  const title = 'Worker queue scheduling unavailable';
+  await fillReport(page, service.id, title);
+  let posts = 0;
+  await page.route('**/api/v1/incidents', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    posts++;
+    expect((await route.fetch()).status()).toBe(201);
+    await route.abort('failed');
+  });
+  await page.getByRole('button', { name: 'Submit incident' }).click();
+  await expect(page.getByRole('status')).toContainText('OpsTrack could not confirm the result.');
+  await expect(page.getByRole('button', { name: 'Submit incident' })).toBeDisabled();
+  await expect(
+    page.getByRole('link', { name: 'Check incident list (opens in a new tab)' }),
+  ).toHaveAttribute('target', '_blank');
+  await expect(page.getByLabel('Incident title')).toHaveValue(title);
+  await expect(page.getByLabel('Affected service')).toHaveValue(service.id);
+  const persisted = await page.request.get('/api/v1/incidents');
+  const result = apiPageSchema(incidentSummarySchema).parse(await persisted.json());
+  expect(result.meta.total).toBe(1);
+  expect(result.data[0]?.title).toBe(title);
+  expect(posts).toBe(1);
+});
+
+test('a member can read the catalog and report at 390px while Services remains admin-only', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Public API');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/incidents');
+  await signIn(page, opsTrack.member);
+  await page.getByRole('link', { name: 'Report incident', exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Report incident' })).toBeFocused();
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  await menu.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('link', { name: 'Incidents' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(dialog.getByRole('link', { name: 'Services' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await fillReport(page, service.id, 'Public API intermittent failures');
+  await page.getByRole('button', { name: 'Submit incident' }).press('Enter');
+  const cards = page.getByRole('list', { name: 'Incidents', exact: true });
+  await expect(cards.getByRole('listitem')).toContainText('Public API intermittent failures');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.goto('/services');
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
+});
+
+test('combines supported filters with literal title-prefix search', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const gateway = await seedService(request, headers, 'Development gateway');
+  const fallback = await seedService(request, headers, 'Other service');
+  const expected = { serviceId: gateway.id, severity: 'SEV3', environment: 'development' } as const;
+  await seedIncident(request, headers, { ...expected, title: 'Timeout [edge] route' });
+  await seedIncident(request, headers, { ...expected, title: 'Timeout edge route' });
+  await seedIncident(request, headers, { ...expected, title: 'Proxy timeout [edge] route' });
+  await seedIncident(request, headers, {
+    ...expected,
+    title: 'Timeout [edge] staging',
+    environment: 'staging',
+  });
+  await seedIncident(request, headers, {
+    ...expected,
+    title: 'Timeout [edge] severe',
+    severity: 'SEV1',
+  });
+  await seedIncident(request, headers, {
+    ...expected,
+    title: 'Timeout [edge] fallback',
+    serviceId: fallback.id,
+  });
+  const { incident, etag } = await seedIncident(request, headers, {
+    ...expected,
+    title: 'Timeout [edge] investigation',
+  });
+  const transition = await request.post(`/api/v1/incidents/${incident.id}/transitions`, {
+    headers: { ...headers, 'If-Match': etag },
+    data: { to: 'investigating' },
+  });
+  expect(transition.status()).toBe(200);
+
+  await page.goto('/incidents');
+  await signIn(page, opsTrack.member);
+  await page.getByLabel('Service', { exact: true }).selectOption(gateway.id);
+  await page.getByLabel('Status', { exact: true }).selectOption('open');
+  await page.getByLabel('Severity', { exact: true }).selectOption('SEV3');
+  await page.getByLabel('Environment', { exact: true }).selectOption('development');
+  await page.getByLabel('Sort by').selectOption('created_asc');
+  const search = page.getByRole('searchbox', { name: 'Title starts with' });
+  await search.fill('x');
+  await search.press('Enter');
+  await expect(search).toHaveAccessibleDescription('Enter a title prefix of 2 to 80 characters.');
+  await search.fill('TIMEOUT [EDGE]');
+  await search.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('1 of 1 incident');
+  const rows = page.getByRole('table', { name: 'Incidents' }).getByRole('row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last()).toContainText('Timeout [edge] route');
+  const query = new URL(page.url()).searchParams;
+  expect(Object.fromEntries(query)).toEqual({
+    q: 'TIMEOUT [EDGE]',
+    serviceId: gateway.id,
+    severity: 'SEV3',
+    environment: 'development',
+    status: 'open',
+    sort: 'created_asc',
+  });
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL('/incidents');
+  await expect(rows).toHaveCount(8);
+});
+
+test('paginates on the server and restores filters with Back, Forward and reload', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Paging service');
+  for (let index = 1; index <= 5; index++) {
+    await seedIncident(request, headers, {
+      serviceId: service.id,
+      title: `Paging incident ${index}`,
+    });
+  }
+  await page.goto('/incidents?limit=2&sort=created_asc');
+  await signIn(page, opsTrack.member);
+  await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
+  await page.getByRole('link', { name: 'Next' }).press('Enter');
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByRole('region', { name: 'Incident results' })).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('3–4 of 5 incidents');
+  await expect(page.getByRole('row', { name: /Paging incident 3/ })).toBeVisible();
+  await page.getByLabel('Status', { exact: true }).selectOption('open');
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
+  await page.goBack();
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('status')).toContainText('3–4 of 5 incidents');
+  await page.goForward();
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('open');
+  await page.reload();
+  await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
+  await expect(page.getByLabel('Status', { exact: true })).toHaveValue('open');
+  await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
+});
+
+test('does not replace a newer result with an older response even if abort is ignored', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Read race service');
+  await seedIncident(request, headers, { serviceId: service.id, title: 'Old result' });
+  await seedIncident(request, headers, { serviceId: service.id, title: 'New result' });
+  await page.addInitScript(() => {
+    const fetchReal = window.fetch.bind(window);
+    window.fetch = async (resource, init) => {
+      const url = typeof resource === 'string' ? new URL(resource, location.origin) : null;
+      if (url?.pathname === '/api/v1/incidents' && url.searchParams.get('q') === 'Old') {
+        const response = await fetchReal(resource, { ...init, signal: null });
+        const body = await response.text();
+        document.documentElement.dataset.oldResponseReady = 'true';
+        await new Promise<void>((resolve) =>
+          window.addEventListener('release-old-response', () => resolve(), { once: true }),
+        );
+        document.documentElement.dataset.oldResponseReleased = 'true';
+        return new Response(body, { headers: response.headers, status: response.status });
+      }
+      return fetchReal(resource, init);
+    };
+  });
+  await page.goto('/incidents');
+  await signIn(page, opsTrack.member);
+  const search = page.getByRole('searchbox', { name: 'Title starts with' });
+  await search.fill('Old');
+  await search.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-old-response-ready', 'true');
+  await search.fill('New');
+  await search.press('Enter');
+  await expect(page.getByRole('status')).toHaveText('1 of 1 incident');
+  await expect(page.getByRole('row', { name: /New result/ })).toBeVisible();
+  await page.evaluate(async () => {
+    window.dispatchEvent(new Event('release-old-response'));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-old-response-released', 'true');
+  await expect(page.getByRole('row', { name: /New result/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Old result/ })).toHaveCount(0);
+});
+
+test('rejects an incomplete pagination envelope and recovers with a read retry', async ({
+  page,
+  opsTrack,
+}) => {
+  await page.route(
+    '**/api/v1/incidents',
+    (route) => route.fulfill({ status: 200, json: { data: [] } }),
+    { times: 1 },
+  );
+  await page.goto('/incidents');
+  await signIn(page, opsTrack.member);
+  await expect(page.getByRole('alert')).toContainText('The API returned an unexpected response.');
+  await page.getByRole('button', { name: 'Retry incidents' }).click();
+  await expect(page.getByRole('heading', { name: 'No incidents yet' })).toBeVisible();
+});
