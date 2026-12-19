@@ -1,15 +1,23 @@
 import express from 'express';
+import type { Router } from 'express';
 import helmet from 'helmet';
 import { extname, join, resolve } from 'node:path';
 import { API_BASE_PATH } from '@opstrack/contracts';
 import type { ApiSuccess, Health } from '@opstrack/contracts';
 import type { AppConfig } from './config.js';
-import { handleErrors, HttpError, requestContext, writeError } from './http.js';
+import {
+  databaseUnavailable,
+  handleErrors,
+  HttpError,
+  requestContext,
+  writeError,
+} from './http.js';
 import type { Logger } from './http.js';
 
 type AppOptions = {
-  config: Pick<AppConfig, 'NODE_ENV' | 'APP_ORIGIN'>;
+  config: Pick<AppConfig, 'NODE_ENV' | 'APP_ORIGIN' | 'TRUSTED_PROXY_IP'>;
   checkDatabase: () => Promise<boolean>;
+  authRouter?: Router;
   logger?: Logger;
   webDirectory?: string;
 };
@@ -17,11 +25,25 @@ type AppOptions = {
 const healthy: ApiSuccess<Health> = { data: { status: 'ok' } };
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-export function createApp({ config, checkDatabase, logger = console, webDirectory }: AppOptions) {
+export function createApp({
+  config,
+  checkDatabase,
+  authRouter,
+  logger = console,
+  webDirectory,
+}: AppOptions) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
   const production = config.NODE_ENV === 'production';
+  const proxy = config.TRUSTED_PROXY_IP;
+  if (production && proxy) {
+    app.set(
+      'trust proxy',
+      (address: string, hop: number) =>
+        hop === 0 && (address === proxy || address === '::ffff:' + proxy),
+    );
+  }
   app.use(requestContext(logger));
   app.use(
     helmet({
@@ -69,15 +91,10 @@ export function createApp({ config, checkDatabase, logger = console, webDirector
     response.json(healthy);
   });
   v1.get('/health/ready', async (_request, response) => {
-    if (!(await checkDatabase())) {
-      throw new HttpError({
-        status: 503,
-        code: 'DATABASE_UNAVAILABLE',
-        message: 'The database is temporarily unavailable.',
-      });
-    }
+    if (!(await checkDatabase())) throw databaseUnavailable();
     response.json(healthy);
   });
+  if (authRouter) v1.use('/auth', authRouter);
   app.use(API_BASE_PATH, v1);
   app.use('/api', (_request, response) => {
     writeError(response, {

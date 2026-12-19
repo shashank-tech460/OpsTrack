@@ -25,6 +25,8 @@ Base path `/api/v1`. Successful JSON responses use `{"data": ...}`. Incident lis
 
 All body-bearing routes require `application/json` and enforce a 32 KiB limit. Unsafe calls require the exact `Origin`. Login also requires `X-OpsTrack-Intent: login`. Protected unsafe calls carry `X-CSRF-Token` from `/auth/me` or login. See [architecture](ARCHITECTURE.md) for cookie, session, and CSRF lifetime.
 
+Login initializes the CSRF token, and `GET /auth/me` returns the current token when a signed-in client reloads. `GET /auth/me` returns `401 AUTH_REQUIRED` for an absent or expired session. Accounts are provisioned with the local operator script.
+
 ## Request schemas
 
 | Schema | Fields and checks |

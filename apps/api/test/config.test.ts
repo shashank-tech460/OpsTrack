@@ -1,8 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
 const mongoUri = 'mongodb://127.0.0.1:27017';
-const development = { MONGODB_URI: mongoUri, MONGODB_DB_NAME: 'opstrack_dev' };
+const development = {
+  MONGODB_URI: mongoUri,
+  MONGODB_DB_NAME: 'opstrack_dev',
+  SESSION_SECRET: randomBytes(32).toString('base64url'),
+};
 
 describe('environment validation', () => {
   it('validates the localhost defaults and separates the database name from the URI', () => {
@@ -28,15 +33,16 @@ describe('environment validation', () => {
   });
 
   it('requires an HTTPS production origin and rejects the development database in production', () => {
-    expect(() => loadConfig({ ...development, NODE_ENV: 'production' })).toThrow(
-      /APP_ORIGIN, MONGODB_DB_NAME/,
-    );
+    expect(() =>
+      loadConfig({ ...development, NODE_ENV: 'production', TRUSTED_PROXY_IP: '127.0.0.1' }),
+    ).toThrow(/APP_ORIGIN, MONGODB_DB_NAME/);
     expect(
       loadConfig({
         ...development,
         NODE_ENV: 'production',
         APP_ORIGIN: 'https://opstrack.example',
         MONGODB_DB_NAME: 'opstrack',
+        TRUSTED_PROXY_IP: '127.0.0.1',
       }).NODE_ENV,
     ).toBe('production');
   });
@@ -49,5 +55,29 @@ describe('environment validation', () => {
         MONGODB_URI: 'mongodb://database.example:27017/opstrack_dev',
       }),
     ).toThrow(/MONGODB_DB_NAME, MONGODB_URI/);
+  });
+
+  it('requires a canonical session secret and keeps its contents out of errors', () => {
+    const invalidSecret = Buffer.alloc(32).toString('base64url');
+    expect(() => loadConfig({ ...development, SESSION_SECRET: undefined })).toThrow(
+      'Invalid environment configuration for SESSION_SECRET.',
+    );
+    expect(() => loadConfig({ ...development, SESSION_SECRET: invalidSecret })).toThrow(
+      'Invalid environment configuration for SESSION_SECRET.',
+    );
+  });
+
+  it('trusts a reverse proxy only when an exact IP is configured for production', () => {
+    expect(() => loadConfig({ ...development, TRUSTED_PROXY_IP: '127.0.0.1' })).toThrow(
+      /TRUSTED_PROXY_IP/,
+    );
+    expect(() =>
+      loadConfig({
+        ...development,
+        NODE_ENV: 'production',
+        APP_ORIGIN: 'https://opstrack.example',
+        MONGODB_DB_NAME: 'opstrack',
+      }),
+    ).toThrow(/TRUSTED_PROXY_IP/);
   });
 });

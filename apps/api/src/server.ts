@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
+import { createAuthRouter } from './auth/router.js';
 import { ConfigurationError, loadConfig } from './config.js';
 import { connectDatabase, isDatabaseReady } from './database.js';
 
@@ -21,9 +22,14 @@ async function start(): Promise<void> {
 
   const database = await connectDatabase(config);
   database.on('error', () => console.error(JSON.stringify({ event: 'database_error' })));
+  const authRouter = await createAuthRouter(database, config).catch(async (error: unknown) => {
+    await database.close();
+    throw error;
+  });
   const app = createApp({
     config,
     checkDatabase: () => isDatabaseReady(database),
+    authRouter,
     ...(webDirectory ? { webDirectory } : {}),
   });
   const server = createServer(app);

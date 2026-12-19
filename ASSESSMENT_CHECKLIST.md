@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Phase 02B verified the documented design limitations. Phase 03 verified the README description, technology list, and architecture overview. Foundation tests cover health, API error handling, and isolated MongoDB access. The incident workflow, broader API and database tests, and submission gates remain pending.
+Phase 04 verified request validation and response contracts for the implemented health and authentication APIs. Continue verifying these criteria as service and incident endpoints land. The incident workflow, broader database tests, and submission gates remain pending.
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -13,11 +13,11 @@ Phase 02B verified the documented design limitations. Phase 03 verified the READ
 | A05 | Build a React frontend | Point to the React entry point and demonstrate the core incident workflow in the browser. | Pending |
 | A06 | Build Node.js and Express backend APIs | Start the Node.js API and verify the documented Express endpoints return the expected status codes and response bodies. | Pending |
 | A07 | Use MongoDB persistence | Write an incident through the app, restart the app, and retrieve the saved incident and any persisted updates from MongoDB. | Pending |
-| A08 | Implement appropriate validation | Check valid and invalid inputs at the API boundary. Confirm invalid input gets a documented error and does not change stored data. | Pending |
+| A08 | Implement appropriate validation | Verified valid and invalid authentication inputs, the documented error responses, and unchanged account/session data after invalid requests. See the [authentication tests](apps/api/test/auth.test.ts). | Verified |
 | A09 | Implement appropriate error handling | Exercise invalid, missing-resource, and unexpected errors. Check API status and body and relevant user-facing feedback. | Pending |
 | A10 | Use a clean, maintainable architecture | Review the frontend and backend structure for clear boundaries, readable code, and removal of unnecessary duplication. Trace one feature from UI to database. | Pending |
 | A11 | Test major workflows | Run tests covering the documented major user workflows and record their results. | Pending |
-| A12 | Test API responses | Run API tests asserting expected status codes and response bodies for successful and error cases. | Pending |
+| A12 | Test API responses | Verified status codes and response bodies for implemented health and auth routes. See the [foundation tests](apps/api/test/app.test.ts) and [authentication tests](apps/api/test/auth.test.ts). | Verified |
 | A13 | Test database operations | Run tests against a dedicated test database and verify the create, read, and update behavior used by OpsTrack, including persistence and invalid-write handling. | Pending |
 | A14 | Document known limitations | Review the project documentation and confirm it records known limitations with their user or deployment impact. See [known limitations](docs/ARCHITECTURE.md#known-limitations). | Verified |
 | A15 | Genuinely use the Code0 VS Code extension for 3–5 development activities | Verify `frigga.code0` in VS Code and link dated evidence of 3–5 distinct development activities performed with it. | Pending |

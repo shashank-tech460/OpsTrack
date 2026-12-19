@@ -158,6 +158,19 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Before installation, C: had 2.720 GiB free and D: had 146.839 GiB free. After verification, C: had 2.706 GiB free (14.0 MiB less) and D: had 146.038 GiB free (819.5 MiB less). Project dependencies, caches, and test artifacts are on D:.
 - Git ignore checks passed for 20 generated or sensitive paths and three trackable paths. Checklist items A20, A22, and A23 are verified. Together with A14, this brings the count to four verified and 24 pending. The Code0 activity count remains one.
 
+### Phase 04 — Authentication and authorization
+
+**Outcome: PASS.** Implemented `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, and `POST /api/v1/auth/logout`. Local masked-password provisioning creates member/admin accounts. Demo mode provisions synthetic identities only against a loopback development or isolated test database. The server reads roles from the current active user and rejects public account or role assignment requests.
+
+- Express-session signs a regenerated opaque ID. The MongoDB store retains only its SHA-256 digest and session metadata. Sessions expire after eight hours with no sliding renewal. Logout deletes the session and clears the cookie. The authenticated mutation guard checks the exact request origin and the session-bound CSRF token. Login uses the documented origin and intent checks, then initializes a fresh token returned by both login and `/auth/me`.
+- Retained Argon2id at 19 MiB, two iterations, and one lane. Login returns a generic credential error and uses a dummy hash for missing or inactive accounts. The API limits login to ten attempts per source in 15 minutes and two concurrent credential checks.
+- Added `express-session@1.19.0`, `express-rate-limit@8.7.6`, and `@types/express-session@1.19.0`. The session store reuses the existing MongoDB connection. Production requires a signing secret and a directly connected trusted HTTPS proxy.
+- Targeted authentication/configuration tests passed **27 of 27**. The full backend regression passed **46 of 46**. Tests exercised the Windows provisioning wrapper, unique accounts, cookie settings, persistence, expiry, revocation, CSRF, rate limiting, database outages, and role checks against isolated MongoDB databases.
+- A compiled API smoke check verified readiness, login, current user, logout, and rejection of the revoked cookie. The temporary process stopped and the allocated test database was cleaned up.
+- Type checking, ESLint, Prettier, and the production build passed. The build retained the two existing Rollup warnings for Zod annotation comments. The dependency audit reported zero production findings and the same two moderate development-tool entries as Phase 03.
+- Created the authentication module, operator script and command, and auth integration suite. Updated shared contracts, API config/startup/error handling, environment example, package manifests, README, authentication documentation, and assessment trackers. The verified changes use the commit subject `feat: implement secure authentication and sessions`.
+- A08 and A12 are verified for the implemented APIs. Incident validation and endpoint coverage belong to the next phase. The Code0 count stays at one qualifying activity.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -166,16 +179,17 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 01 — Code0 setup and environment isolation | Completed | Verified storage isolation and Code0 installation. The candidate later verified the in-editor connection. |
 | 02B — Architecture finalization and repository initialization | Completed · PASS | Finalized MVP design and verification plan, documented Activity 01, and initialized the local repository. |
 | 03 — Project scaffolding and technical foundation | Completed · PASS | Verified the workspace, native password hashing, real MongoDB integration, and status page in development and production. |
-| 04 — Core MVP implementation | Pending | Implement local account provisioning, sessions and CSRF, service catalog, and the incident workflow with conditional writes. |
-| 05 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
-| 06 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
+| 04 — Authentication and authorization | Completed · PASS | Implemented and verified provisioned accounts, sessions, CSRF, role guards, and login throttling. |
+| 05 — Core MVP implementation | Pending | Build the service catalog, guarded incident workflow with conditional writes, and the frontend flows that use them. |
+| 06 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
+| 07 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
 
-Phases 04 through 06 are proposed milestones.
+Phases 05 through 07 are proposed milestones.
 
 ## Known blockers and risks
 
 - One of the required 3–5 Code0 activities is complete. Two to four additional development activities need evidence and independent verification.
-- The account, session, authorization, incident concurrency, and dashboard behavior remain to be implemented and verified. Native Argon2id is available for the account workflow.
+- Service, incident, dashboard, and frontend sign-in workflows remain pending. Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
 - Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
@@ -186,4 +200,4 @@ Phases 04 through 06 are proposed milestones.
 
 ## Next recommended phase
 
-Phase 04 — Core MVP implementation. Build account provisioning, sessions and CSRF, then implement the smallest report-to-resolution workflow. Verify concurrent updates and member/admin permissions with isolated database tests before adding charts. Record further Code0 activities only after actual use and independent verification.
+Phase 05 — Core MVP implementation. Reuse the authenticated-user, role, and CSRF guards in the service catalog and incident routes. Verify conditional writes and activity updates against isolated MongoDB data, then wire the frontend workflows. Record further Code0 activities after actual use and independent verification.

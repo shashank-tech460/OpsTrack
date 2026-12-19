@@ -13,6 +13,32 @@ export type IncidentSeverity = z.infer<typeof incidentSeveritySchema>;
 export type IncidentStatus = z.infer<typeof incidentStatusSchema>;
 export type UserRole = z.infer<typeof userRoleSchema>;
 
+export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const loginBodySchema = z.strictObject({
+  email: emailSchema,
+  password: z
+    .string()
+    .min(1)
+    .max(128)
+    .refine((value) => new TextEncoder().encode(value).length <= 128),
+});
+
+export const authUserSchema = z.object({
+  id: z.string().regex(/^[a-f0-9]{24}$/),
+  displayName: z.string().min(1).max(80),
+  email: emailSchema,
+  role: userRoleSchema,
+});
+
+export const authContextSchema = z.object({
+  user: authUserSchema,
+  csrfToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  expiresAt: z.iso.datetime(),
+});
+
+export type AuthUser = z.infer<typeof authUserSchema>;
+export type AuthContext = z.infer<typeof authContextSchema>;
+
 export const paginationLimits = {
   defaultPage: 1,
   defaultLimit: 20,

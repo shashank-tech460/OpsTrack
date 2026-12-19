@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
+import mongoose from 'mongoose';
 import type { ApiErrorResponse } from '@opstrack/contracts';
 
 export type Logger = Pick<Console, 'info' | 'error'>;
@@ -11,6 +12,14 @@ export class HttpError extends Error {
   constructor(readonly details: ErrorDetails) {
     super(details.message);
   }
+}
+
+export function databaseUnavailable(): HttpError {
+  return new HttpError({
+    status: 503,
+    code: 'DATABASE_UNAVAILABLE',
+    message: 'The database is temporarily unavailable.',
+  });
 }
 
 export function requestContext(logger: Logger): RequestHandler {
@@ -89,6 +98,19 @@ export function handleErrors(logger: Logger): ErrorRequestHandler {
 
     if (error instanceof HttpError) {
       writeError(response, error.details);
+      return;
+    }
+
+    if (
+      error instanceof mongoose.mongo.MongoNetworkError ||
+      error instanceof mongoose.mongo.MongoServerSelectionError ||
+      error instanceof mongoose.mongo.MongoNotConnectedError ||
+      error instanceof mongoose.mongo.MongoTopologyClosedError ||
+      error instanceof mongoose.mongo.MongoOperationTimeoutError ||
+      error instanceof mongoose.mongo.MongoClientClosedError ||
+      error instanceof mongoose.mongo.MongoServerClosedError
+    ) {
+      writeError(response, databaseUnavailable().details);
       return;
     }
 

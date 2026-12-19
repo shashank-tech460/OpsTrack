@@ -14,6 +14,12 @@ export function isTestDatabaseName(value: string): boolean {
   return TEST_DATABASE.test(value);
 }
 
+function isSessionSecret(value: string): boolean {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
+  const bytes = Buffer.from(value, 'base64url');
+  return bytes.toString('base64url') === value && bytes.some((byte) => byte !== bytes[0]);
+}
+
 const environment = z
   .object({
     NODE_ENV: environmentSchema.default('development'),
@@ -30,6 +36,11 @@ const environment = z
     APP_ORIGIN: z.url().default('http://127.0.0.1:5173'),
     MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\/\S+$/),
     MONGODB_DB_NAME: z.string().regex(/^[a-z][a-z0-9_]{0,62}$/),
+    SESSION_SECRET: z.string().refine(isSessionSecret),
+    TRUSTED_PROXY_IP: z
+      .string()
+      .refine((value) => isIP(value) !== 0)
+      .optional(),
   })
   .superRefine((config, ctx) => {
     const origin = new URL(config.APP_ORIGIN);
@@ -45,6 +56,14 @@ const environment = z
 
     if (!production && !['127.0.0.1', '::1'].includes(config.HOST)) {
       ctx.addIssue({ code: 'custom', path: ['HOST'], message: 'Use a loopback address.' });
+    }
+
+    if (production !== Boolean(config.TRUSTED_PROXY_IP)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRUSTED_PROXY_IP'],
+        message: 'Set a single trusted proxy IP in production only.',
+      });
     }
 
     if (
