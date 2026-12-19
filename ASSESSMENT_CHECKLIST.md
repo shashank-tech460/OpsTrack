@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Phase 05B independently verified the ten service and incident endpoints. Five focused review tests and all 80 backend tests passed. Eleven criteria are verified and 17 are pending. Two Code0 activities are verified toward the required minimum of three. Frontend and dashboard workflows, CI, and submission remain open. [Phase 05B results](CODEX_PROGRESS.md#phase-05b--independent-backend-verification)
+Phase 06 verified the React authentication flow, responsive workspace, and public status screen with 12 passing Edge tests. Twelve criteria are verified and 16 are pending. Two Code0 activities are verified toward the required minimum of three. Core incident and service screens, the dashboard, CI, and submission remain open. [Phase 06 results](CODEX_PROGRESS.md#phase-06--frontend-foundation-and-authentication)
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -10,13 +10,13 @@ Phase 05B independently verified the ten service and incident endpoints. Five fo
 | A02 | Solve a practical real-world problem | Describe a cloud operations use case and demonstrate how an operator uses OpsTrack to track an incident from report through resolution. | Pending |
 | A03 | Define core features | Document the MVP features and acceptance criteria, and confirm the implemented features satisfy those criteria. | Pending |
 | A04 | Define user workflows | Document the actors, steps, and expected outcomes for the core incident workflows, then walk through them in the running application. | Pending |
-| A05 | Build a React frontend | Point to the React entry point and demonstrate the core incident workflow in the browser. | Pending |
+| A05 | Build a React frontend | Verified the React sign-in and workspace shell in Edge. Demonstrate the core incident workflow when the screens are implemented. | Pending |
 | A06 | Build Node.js and Express backend APIs | Verified the implemented health, auth, service, and incident routes, including a compiled API smoke check. Verify the dashboard API when implemented. | Pending |
 | A07 | Use MongoDB persistence | Created and resolved an incident, then read the same document, timeline, and ETag from a new API instance and MongoDB connection using the persisted session. [Incident integration tests](apps/api/test/incidents.test.ts) | Verified |
 | A08 | Implement appropriate validation | Verified authentication inputs, strict service and incident bodies, ID and query validation, JSON transport limits, and conditional-write headers. [Auth tests](apps/api/test/auth.test.ts), [contract tests](apps/api/test/contracts.test.ts), [incident tests](apps/api/test/incidents.test.ts) | Verified |
-| A09 | Implement appropriate error handling | Exercise invalid, missing-resource, and unexpected errors. Check API status and body and relevant user-facing feedback. | Pending |
-| A10 | Use a clean, maintainable architecture | Review the frontend and backend structure for clear boundaries, readable code, and removal of unnecessary duplication. Trace one feature from UI to database. | Pending |
-| A11 | Test major workflows | Run tests covering the documented major user workflows and record their results. | Pending |
+| A09 | Implement appropriate error handling | Verified browser feedback for invalid credentials, expired sessions, connection failures, and server errors. Verify feedback for errors in the remaining feature screens. | Pending |
+| A10 | Use a clean, maintainable architecture | Reviewed the feature, layout, shared UI, and API modules. Traced sign-in from shared validation in React through Express to the session stored in MongoDB, and verified reload and logout. [Frontend architecture](docs/ARCHITECTURE.md#frontend-foundation) | Verified |
+| A11 | Test major workflows | Passed 12 Edge tests for authentication, the shell, and status. Run the remaining documented service and incident browser workflows. | Pending |
 | A12 | Test API responses | Verified health, auth, service, and incident status codes and response bodies, including DTOs, error fields, pagination, Location and ETag. [API test suites](apps/api/test) | Verified |
 | A13 | Test database operations | Verified indexes, unique service names, persistent create/read/update, conditional conflicts and soft-delete retention in generated loopback test namespaces. [Service tests](apps/api/test/services.test.ts), [incident tests](apps/api/test/incidents.test.ts) | Verified |
 | A14 | Document known limitations | Review the project documentation and confirm it records known limitations with their user or deployment impact. See [known limitations](docs/ARCHITECTURE.md#known-limitations). | Verified |

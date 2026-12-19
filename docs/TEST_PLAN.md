@@ -27,6 +27,10 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## Browser workflows — Playwright
 
+Phase 06 runs `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the real Express authentication router from one loopback origin, with generated MongoDB namespaces and runtime-only synthetic credentials. It covers login, session reload, route and role guards, logout and CSRF, expiry, failure recovery, and mobile navigation. A few browser request intercepts inject transport and server failures. No external development server is required.
+
+The following workflows are acceptance gates for the remaining feature screens.
+
 1. Sign in as a member, report an incident, claim it, investigate, resolve, reopen, resolve again, and close. Reload and verify the saved detail, timeline, and read-only UI for the closed incident.
 2. Sign in as an admin, rename a service, verify the existing incident shows the new name, and soft-delete an error record. Sign in as a member and check the list and dashboard omit it and admin actions are inaccessible.
 3. Open the same incident in two contexts, save from one, and verify the other reports a conflict and lets the user reload without losing unsaved input.

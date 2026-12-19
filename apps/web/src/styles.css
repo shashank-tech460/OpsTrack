@@ -2,15 +2,22 @@
 
 @theme {
   --font-sans: 'Segoe UI', system-ui, sans-serif;
-  --color-canvas: #f6f8fc;
+  --color-canvas: #f5f7fb;
   --color-surface: #ffffff;
-  --color-panel: #edf2fa;
-  --color-ink: #162036;
-  --color-muted: #43536f;
-  --color-line: #d9e1ef;
-  --color-accent-strong: #234b99;
+  --color-panel: #eef2f7;
+  --color-ink: #172339;
+  --color-muted: #485973;
+  --color-line: #dce3ef;
+  --color-control: #7888a1;
+  --color-accent-strong: #214b9a;
+  --color-accent-hover: #183d82;
+  --color-accent-wash: #eaf1ff;
+  --color-accent-line: #cbdcfb;
   --color-positive: #145539;
   --color-positive-wash: #e6f4eb;
+  --color-positive-line: #bedfca;
+  --color-warning: #795009;
+  --color-warning-wash: #fff3d9;
   --color-negative: #902a36;
   --color-negative-wash: #fff0f1;
   --color-negative-line: #f0c5c9;
@@ -25,6 +32,14 @@
     @apply outline-2 outline-offset-4 outline-accent-strong;
   }
 
+  dialog::backdrop {
+    background: rgb(16 28 50 / 50%);
+  }
+
+  body:has(dialog:modal) {
+    overflow: hidden;
+  }
+
   button:not(:disabled) {
     @apply cursor-pointer;
   }
@@ -32,6 +47,6 @@
 
 @layer components {
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2;
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2;
   }
 }

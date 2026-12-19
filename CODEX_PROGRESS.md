@@ -197,6 +197,16 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - The five focused review tests passed in two files. The full backend regression ran once and passed **80 of 80 tests in nine files**. Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build emitted the two existing Rollup warnings about Zod annotation comments.
 - Independently verified Code0 Activity 02 as the supplied plan and partial shared service contract. The Auto and Normal write failures remain candidate-reported. Regular Codex CLI completed implementation and review corrections. A16–A18 are verified for the two recorded activities. The requirement for at least three qualifying activities remains open. [Code0 evidence](docs/CODE0_USAGE.md#activity-02--core-api-planning-and-partial-contract-work)
 
+### Phase 06 — Frontend foundation and authentication
+
+**Outcome: PASS.** From baseline `1eb5f69`, implemented a React sign-in flow and responsive workspace. The root now opens the authenticated workspace. The public health screen moved to `/status`. Dashboard, Incidents, and admin-only Services are explicitly labeled development placeholders.
+
+- Organized the strict TypeScript app around layouts, routes, authentication, the API client, feature screens, shared UI, and a route-focus hook. Used Tailwind and Lucide with neutral surfaces, a restrained blue accent, and semantic status and severity colors. Shared primitives cover buttons, labeled fields, validation, cards, badges, loading and empty states, and error and success notices. Mobile navigation uses a native modal dialog. [Frontend architecture](docs/ARCHITECTURE.md#frontend-foundation)
+- Login sends the documented intent header. `/auth/me` restores and revalidates the current user and in-memory CSRF token. Logout sends the token and handles the server's `204`. The client distinguishes expired sessions, invalid credentials, connectivity failures, and API errors, and validates return destinations against protected app paths. The browser manages the HTTP-only cookie.
+- Playwright with installed Microsoft Edge passed **12 of 12 tests in two files**, including 11 auth and shell tests and one public status test. The suite used the built web bundle, the real same-origin Express authentication router, and guarded per-test loopback MongoDB namespaces with synthetic accounts. Explicit request intercepts covered simulated failures. Desktop and 390px mobile checks covered active navigation, field labels and errors, skip-link and route focus, keyboard interaction, modal focus restoration, and touch. Visual checks covered sign-in, the desktop shell, and the mobile drawer. Sampled text color pairs ranged from 6.43:1 to 15.72:1, and the input boundary measured 3.60:1 against white.
+- Workspace typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build retained the two existing Zod annotation warnings. Phase 05B remains the source of the **80 of 80** backend regression result. Phase 06 changed no backend code or dependencies and used the local commit subject `feat: establish frontend design and authentication`.
+- Checklist item A10 is now verified by the frontend architecture review and the sign-in trace through React, Express, and MongoDB. The checklist has **12 verified and 16 pending**. This was regular Codex CLI work. The verified Code0 activity count is **2**.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -208,15 +218,13 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 04 — Authentication and authorization | Completed · PASS | Implemented and verified provisioned accounts, sessions, CSRF, role guards, and login throttling. |
 | 05A — Core backend implementation recovery | Completed · PASS | Service catalog, versioned incident workflow, environment filters, persistence, and isolated verification. |
 | 05B — Independent backend verification | Completed · PASS | Corrected three input and error-handling defects, verified Activity 02, and passed backend gates. |
-| 06 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
+| 06 — Frontend foundation and authentication | Completed · PASS | Implemented sign-in, role-aware navigation, shared UI, and the typed API client. Passed 12 browser tests. |
 | 07 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
-
-Phases 06 and 07 are proposed milestones.
 
 ## Known blockers and risks
 
 - Two of the required 3–5 Code0 activities are verified. At least one further qualifying activity needs evidence and independent verification.
-- Frontend service, incident, and sign-in workflows and the dashboard remain pending. Login throttling uses in-process counters for the single-process deployment.
+- Frontend service and incident workflows, dashboard data, full workflow QA, and CI remain pending. Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
 - Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
@@ -227,4 +235,4 @@ Phases 06 and 07 are proposed milestones.
 
 ## Next recommended phase
 
-Integrate the sign-in, catalog, and incident workflows in React, then add the dashboard and run Phase 06 end-to-end QA and CI. Record a third genuine Code0 development activity with independent verification.
+Integrate the catalog and incident workflows in React, then add the dashboard and run end-to-end QA and CI. Record a third genuine Code0 development activity with independent verification.

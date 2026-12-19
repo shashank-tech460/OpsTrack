@@ -24,7 +24,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run build -w @opstrack/contracts && node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "test:e2e": "npm run build -w @opstrack/contracts && npm run build -w @opstrack/web && node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test --config tests/e2e/playwright.config.ts",
     "check:password": "tsx apps/api/scripts/check-password.ts"
   },
   "overrides": {

@@ -21,7 +21,7 @@ Production uses a single origin with Express serving the built UI and API. If a 
 
 | Path | Planned responsibility |
 | --- | --- |
-| `apps/web/` | React, Vite, TypeScript, Tailwind CSS, Lucide, selective shadcn/ui components, and a small Recharts dashboard after core verification |
+| `apps/web/` | React, Vite, strict TypeScript, React Router, Tailwind CSS and Lucide. A small Recharts dashboard is planned after the core workflows. |
 | `apps/api/` | Express and TypeScript routes, domain services, security middleware, Mongoose models, index setup, and production static hosting |
 | `packages/contracts/` | Browser-safe Zod schemas and inferred types. Persistence and security code stay in the API. |
 | `tests/e2e/` | Playwright workflow checks |
@@ -49,6 +49,13 @@ An incident records the affected environment as `production`, `staging`, or `dev
 - Fail startup if config, database connection, or required index creation fails. Use one connection with Mongoose buffering disabled and short MongoDB timeouts (2 seconds for server selection and 5 seconds for socket I/O). At runtime, readiness returns `503` if MongoDB does not answer and liveness stays `200`. Database-dependent routes fail closed with `503 DATABASE_UNAVAILABLE`. Leave cookies intact on infrastructure errors.
 - A network interruption can leave an in-flight write outcome unknown. Keep dirty UI input, reload the incident after reconnecting, and compare it before resubmitting. Do not retry writes automatically. For a stale version, load the current record and let the user reapply the desired change.
 - Keep local demo data synthetic and environment secrets out of Git.
+
+## Frontend foundation
+
+- `routes/` defines canonical paths and allowlisted post-login destinations. The root opens the protected workspace. `layouts/` provides the public sign-in and status frame and the authenticated workspace shell. The existing health screen is public at `/status`.
+- `auth/` owns session restoration, login/logout, route guards, and the current user through React context. The browser holds the HTTP-only session cookie. The frontend keeps the CSRF token only in memory, rechecks the session when the document becomes visible, and clears the session on an authenticated `AUTH_REQUIRED` response or when its fixed lifetime elapses. A session-check outage has an explicit retry. The API enforces roles independently of navigation.
+- `api/` owns same-origin JSON requests, shared schema validation, scoped CSRF headers, error codes and request IDs, caller cancellation, and request timeouts. Authentication checks can reconcile an uncertain login without resubmitting credentials automatically.
+- `components/ui/` defines the Tailwind primitives for buttons, labeled fields, cards, badges, notices, and empty states. The responsive shell uses a native modal dialog for mobile navigation. `features/` holds the health screen and development placeholders for Dashboard, Incidents, and Services.
 
 ## Known limitations
 

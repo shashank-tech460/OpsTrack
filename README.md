@@ -4,7 +4,7 @@ OpsTrack is a single-team cloud incident tracker for operations teams. It gives 
 
 ## Current status
 
-The foundation includes a React status page, an Express API with health checks and authentication, shared Zod contracts, and isolated database tests. Operators can provision accounts locally. The authentication API issues MongoDB-backed sessions and enforces member/admin roles. Incident workflows, a sign-in UI, and the dashboard are planned.
+OpsTrack includes a React sign-in flow and responsive member/admin workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Operators provision accounts locally. The Dashboard, Incidents, and Services screens are development placeholders.
 
 | Layer                   | Stack                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ if (-not (Test-Path -LiteralPath '.env')) {
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The status page checks `GET /api/v1/health/live` and `GET /api/v1/health/ready`. Express listens on `127.0.0.1:4000` by default.
+Open `http://127.0.0.1:5173` to sign in with a provisioned account. The public system status page at `/status` checks `GET /api/v1/health/live` and `GET /api/v1/health/ready`. Express listens on `127.0.0.1:4000` by default.
 
 ## Provision an account
 
@@ -57,7 +57,7 @@ Run the local command from the repository root. The prompt masks the password, w
 & .\scripts\Provision-OpsTrackUser.ps1 -Demo -Role member
 ```
 
-Demo mode uses `demo.member@example.test` or `demo.admin@example.test` and accepts only a loopback development or test database. Both modes are create-only. Sign in through `POST /api/v1/auth/login`. Use the returned session cookie and CSRF token as described in the [API contract](docs/API_CONTRACT.md).
+Demo mode uses `demo.member@example.test` or `demo.admin@example.test` and accepts only a loopback development or test database. Both modes are create-only. Sign in through the web app with the provisioned email and password. [Authentication API contract](docs/API_CONTRACT.md#endpoint-inventory)
 
 ## Build and verify
 
@@ -72,6 +72,6 @@ npm run build
 
 For production, supply `NODE_ENV=production`, the public HTTPS `APP_ORIGIN`, `TRUSTED_PROXY_IP` for the directly connected HTTPS proxy, a stable `SESSION_SECRET`, and the MongoDB connection settings for a distinct database. Run `npm start` after building. Keep the Express listener private and configure the proxy to overwrite client-supplied forwarding headers. Express serves the SPA and API from that listener.
 
-The optional `npm run test:e2e` smoke check expects a running OpsTrack instance. It uses `E2E_BASE_URL` when set and defaults to the Vite origin. If Microsoft Edge is already installed, set `PLAYWRIGHT_CHANNEL=msedge` for the smoke check. See the [test plan](docs/TEST_PLAN.md) for the future incident workflow suite.
+`npm run test:e2e` builds the web bundle and runs the authentication and status checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
 
 The first qualifying Code0 activity was architecture planning. [Code0 assessment evidence](docs/CODE0_USAGE.md)
