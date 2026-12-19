@@ -171,6 +171,32 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Created the authentication module, operator script and command, and auth integration suite. Updated shared contracts, API config/startup/error handling, environment example, package manifests, README, authentication documentation, and assessment trackers. The verified changes use the commit subject `feat: implement secure authentication and sessions`.
 - A08 and A12 are verified for the implemented APIs. Incident validation and endpoint coverage belong to the next phase. The Code0 count stays at one qualifying activity.
 
+### Phase 05A — Core backend implementation recovery
+
+**Outcome: PASS.** From baseline `b972a8f`, regular Codex CLI recovered the service catalog and all seven incident endpoints. The required incident environment supports `production`, `staging`, and `development` on create, edit, list filters, and responses. The catalog normalizes names for uniqueness and keeps IDs stable across renames. Startup creates the catalog index and all six incident indexes before the API accepts requests.
+
+- The routes reuse the MongoDB session, current-user role, and CSRF guards. They validate IDs, JSON and query input, enforce claim and release ownership and the lifecycle matrix, and restrict service writes and incident soft deletion to admins. Lists support escaped literal title-prefix search, combined filters, deterministic sorting, and bounded pagination.
+- Existing-incident writes require one strong `If-Match` tag. The API compares it to the visible incident, then updates the state, version, server timestamp, and one timeline event in a single version-filtered write. A losing write returns `412` if the incident is still visible or `404` if it was deleted. MongoDB retains the newest 100 events and the latest previous resolution. Detail and list reads exclude soft-deleted incidents.
+- Focused verification passed **30 of 30 tests in 4 files**. The full backend regression passed **75 of 75 tests in 9 files**. The suites covered competing edits, claims and deletion, timeline retention, and persistence through an API and connection restart. Integration suites used generated `opstrack_test_<random-hex>` databases on loopback MongoDB with guarded cleanup.
+- Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The frontend build emitted the two existing Rollup warnings about Zod annotation comments. A compiled API smoke check passed for readiness, login, catalog, incident detail, edit, stale-version rejection, and soft deletion using an isolated database. The temporary API process stopped and its database was cleaned up.
+- Code0 supplied the implementation plan and the initial shared service schema and export. The candidate reported that Auto mode and Normal mode each failed to write `apps/api/src/services/model.ts`. Recovery independently reviewed and preserved the shared service contract, and regular Codex CLI completed the backend and verification. Final Code0 Activity 02 verification stays pending for Phase 05B. [Code0 activity record](docs/CODE0_USAGE.md#activity-02--core-api-planning-and-partial-contract-work)
+- Checklist items A07 and A13 are now verified. A08 and A12 include the new routes. Broader application and submission gates remain pending.
+
+### Phase 05B — Independent backend verification
+
+**Outcome: PASS.** Reviewed the working tree against baseline `b972a8f` and the contracts for all ten service and incident endpoints. Verified catalog uniqueness and stable references, environment validation and filtering, ownership and lifecycle rules, resolution history, public DTO fields, and deterministic pagination.
+
+| Severity | Confirmed defect | Correction |
+| --- | --- | --- |
+| Medium | BSON replaced ill-formed Unicode accepted by the service and incident text schemas. The persisted value could differ from the value accepted by the API. | Validate well-formed Unicode at the shared contract boundary before writing catalog names, incident titles and descriptions, or resolution notes. |
+| Low | Valid scalar JSON produced `400 INVALID_JSON` on object-only core routes. | Parse JSON values on core routes and let the object schema return `422 VALIDATION_FAILED`. The existing auth parser keeps its behavior. |
+| Low | Malformed percent encoding in an ID produced `500 INTERNAL_ERROR`. | Map router decoding errors to the sanitized `400 INVALID_ID` envelope. |
+
+- Reviewed session and live role checks, exact-origin and session-bound CSRF protection, field allowlists, MongoDB query construction, public user projection, and request and pagination bounds. The added integration test confirmed that demotion and deactivation affect an existing core API session and rejected requests leave the record and timeline unchanged.
+- Verified one committed event and version increment per successful write against isolated MongoDB. Competing writes returned `412` for visible records and `404` after a winning delete, with no event from the loser. The compiled entry point exposed readiness with the unique catalog index and all six incident indexes. Duplicate catalog keys caused startup to fail before listening in a separate isolated database.
+- The five focused review tests passed in two files. The full backend regression ran once and passed **80 of 80 tests in nine files**. Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build emitted the two existing Rollup warnings about Zod annotation comments.
+- Independently verified Code0 Activity 02 as the supplied plan and partial shared service contract. The Auto and Normal write failures remain candidate-reported. Regular Codex CLI completed implementation and review corrections. A16–A18 are verified for the two recorded activities. The requirement for at least three qualifying activities remains open. [Code0 evidence](docs/CODE0_USAGE.md#activity-02--core-api-planning-and-partial-contract-work)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -180,24 +206,25 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 02B — Architecture finalization and repository initialization | Completed · PASS | Finalized MVP design and verification plan, documented Activity 01, and initialized the local repository. |
 | 03 — Project scaffolding and technical foundation | Completed · PASS | Verified the workspace, native password hashing, real MongoDB integration, and status page in development and production. |
 | 04 — Authentication and authorization | Completed · PASS | Implemented and verified provisioned accounts, sessions, CSRF, role guards, and login throttling. |
-| 05 — Core MVP implementation | Pending | Build the service catalog, guarded incident workflow with conditional writes, and the frontend flows that use them. |
+| 05A — Core backend implementation recovery | Completed · PASS | Service catalog, versioned incident workflow, environment filters, persistence, and isolated verification. |
+| 05B — Independent backend verification | Completed · PASS | Corrected three input and error-handling defects, verified Activity 02, and passed backend gates. |
 | 06 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
 | 07 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
 
-Phases 05 through 07 are proposed milestones.
+Phases 06 and 07 are proposed milestones.
 
 ## Known blockers and risks
 
-- One of the required 3–5 Code0 activities is complete. Two to four additional development activities need evidence and independent verification.
-- Service, incident, dashboard, and frontend sign-in workflows remain pending. Login throttling uses in-process counters for the single-process deployment.
+- Two of the required 3–5 Code0 activities are verified. At least one further qualifying activity needs evidence and independent verification.
+- Frontend service, incident, and sign-in workflows and the dashboard remain pending. Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
 - Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
 
 ## Code0 activity tracking
 
-**Completed qualifying activities** — 1 of the required 3–5. In Activity 01 the candidate used Code0's feature-plan playbook for architecture planning and reported 1 minute 34 seconds, 18k tokens, and 2 tools. The independent design review records accepted and refined recommendations. Runtime validation remains pending. [Activity 01 and remaining slots](docs/CODE0_USAGE.md)
+**Verified qualifying activities** — 2 of the required 3–5. Activity 01 covers architecture planning. Activity 02 covers the core API plan and partial service contract. The record distinguishes the two reported editing failures from the implementation completed by regular Codex CLI. [Activity records](docs/CODE0_USAGE.md)
 
 ## Next recommended phase
 
-Phase 05 — Core MVP implementation. Reuse the authenticated-user, role, and CSRF guards in the service catalog and incident routes. Verify conditional writes and activity updates against isolated MongoDB data, then wire the frontend workflows. Record further Code0 activities after actual use and independent verification.
+Integrate the sign-in, catalog, and incident workflows in React, then add the dashboard and run Phase 06 end-to-end QA and CI. Record a third genuine Code0 development activity with independent verification.

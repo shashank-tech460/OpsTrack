@@ -31,6 +31,8 @@ Production uses a single origin with Express serving the built UI and API. If a 
 
 Use npm workspaces and a root lockfile. React owns navigation and view states. Express owns authorization, validation, state transitions, query rules, and persistence. Keep domain logic callable from tests, with Mongoose at the data boundary. MongoDB 8.0 standalone is sufficient because a change to an incident and its timeline takes one document write. Docker and replica-set features are optional infrastructure. [MongoDB atomic writes](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/)
 
+An incident records the affected environment as `production`, `staging`, or `development`. Clients can edit and filter by that field. The API process continues to use `NODE_ENV` for runtime settings.
+
 ## Authentication and authorization
 
 - Accounts are created by a local operator command with explicit member/admin role and a masked password prompt. Operate it against the selected OpsTrack database. Require a unique normalized email and refuse duplicate creation. No default credentials, public registration, or HTTP admin provisioning. Synthetic seed data may create demo accounts only in an explicitly selected development or test database, using operator-provided passwords.

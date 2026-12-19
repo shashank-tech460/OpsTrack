@@ -1,13 +1,13 @@
 # OpsTrack test plan
 
-This plan defines checks for later implementation. Phase 02B ran no application tests.
+This plan defines the verification gates. Recorded phase results are in the [progress tracker](../CODEX_PROGRESS.md).
 
 ## Unit tests — Vitest
 
 | Area | Required cases |
 | --- | --- |
 | Incident rules | Every transition in the matrix. Initial Open state. Trim and reject whitespace-only notes. Resolve with a fixed server clock, preserve resolution on close, and copy and clear resolution on reopen. Reject workflow edits on Closed. |
-| Validation | Strict schemas and unknown fields, length limits, valid and invalid IDs, repeated query values, sort allowlist, and literal punctuation in title-prefix search. |
+| Validation | Strict schemas and unknown fields, length limits, valid and invalid IDs, required incident environment, repeated query values, sort allowlist, and literal punctuation in title-prefix search. |
 | Permissions | Member and admin operations, claim and release rules, inactive user, empty or reused assignment, and admin-only soft deletion. |
 | Sessions and CSRF | Time comparisons at exact expiry, token shape and binding to one session, origin validation, wrong or missing CSRF, and password hash/verify with wrong-password rejection. |
 | Dashboard | UTC boundaries at both ends of the window, seven zero-filled dates, reopen and delete effects, severity counts, and a null mean for zero matching resolutions. |
@@ -19,6 +19,7 @@ This plan defines checks for later implementation. Phase 02B ran no application 
 - Reject a foreign or missing origin, forged CSRF, and cross-session token reuse. Verify the new session token differs from the old one and a prior session token cannot authorize after logout. Check development cookie flags and inspect the production HTTPS cookie header with a trusted test proxy configuration.
 - Create and rename a service, reject normalized duplicate names, block member catalog writes, and show that the original incident service ID remains valid.
 - Persist an incident through report, claim, investigate, resolve, reopen, resolve, and close. Verify admin-only removal, no further workflow edits on Closed, and direct API enforcement independent of the UI.
+- Report and edit an incident with the affected environment. Verify it persists and appears in list and detail responses. Combine the environment filter with service, severity, status, and title-prefix search.
 - Send two concurrent mutations with the same valid tag. Assert one success, one `412` where the incident remains visible, one version increment, and exactly one sequenced event. Race an edit against soft deletion and assert that only one write wins. Verify `428` for missing tags and `400` for malformed tags.
 - Exceed 100 events on one document and verify the oldest event is removed atomically, the retained event sequence is contiguous, the truncation flag is set, and the most recent prior resolution survives eviction.
 - Verify soft-deleted incidents vanish from detail, queries, pagination totals, and dashboard data even though the database row and audit event remain. Verify stable tie sorting and UTC metrics using fixed timestamps.

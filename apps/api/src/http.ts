@@ -3,15 +3,59 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import mongoose from 'mongoose';
 import type { ApiErrorResponse } from '@opstrack/contracts';
+import { objectIdSchema } from '@opstrack/contracts';
+import type { ZodType } from '@opstrack/contracts';
 
 export type Logger = Pick<Console, 'info' | 'error'>;
 
-type ErrorDetails = { status: number; code: string; message: string };
+type ErrorDetails = {
+  status: number;
+  code: string;
+  message: string;
+  fields?: Record<string, string[]>;
+};
+
+const invalidId: ErrorDetails = { status: 400, code: 'INVALID_ID', message: 'The ID is invalid.' };
 
 export class HttpError extends Error {
   constructor(readonly details: ErrorDetails) {
     super(details.message);
   }
+}
+
+export function validateInput<T>(
+  schema: ZodType<T>,
+  input: unknown,
+  location: 'body' | 'query',
+): T {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+
+  const issues = new Map<string, string[]>();
+  for (const issue of result.error.issues) {
+    const field = issue.path.map(String).join('.') || location;
+    const messages = issues.get(field) ?? [];
+    messages.push(issue.message);
+    issues.set(field, messages);
+  }
+  throw new HttpError({
+    status: 422,
+    code: 'VALIDATION_FAILED',
+    message: 'The request contains invalid input.',
+    fields: Object.fromEntries(issues),
+  });
+}
+
+export function resourceId(value: unknown): mongoose.Types.ObjectId {
+  const result = objectIdSchema.safeParse(value);
+  if (!result.success) {
+    throw new HttpError(invalidId);
+  }
+  return new mongoose.Types.ObjectId(result.data);
+}
+
+export function resourceNotFound(): HttpError {
+  return new HttpError({ status: 404, code: 'NOT_FOUND', message: 'The resource was not found.' });
 }
 
 export function databaseUnavailable(): HttpError {
@@ -49,6 +93,7 @@ export function writeError(response: Response, details: ErrorDetails): void {
       code: details.code,
       message: details.message,
       requestId: String(response.locals.requestId),
+      ...(details.fields ? { fields: details.fields } : {}),
     },
   };
   response.status(details.status).json(body);
@@ -98,6 +143,11 @@ export function handleErrors(logger: Logger): ErrorRequestHandler {
 
     if (error instanceof HttpError) {
       writeError(response, error.details);
+      return;
+    }
+
+    if (error instanceof URIError && 'status' in error && error.status === 400) {
+      writeError(response, invalidId);
       return;
     }
 

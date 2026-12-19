@@ -44,7 +44,7 @@ function sessionOperation(operation: (done: (error?: unknown) => void) => void):
 
 const throttled = { status: 429, code: 'LOGIN_THROTTLED', message: 'Try signing in again later.' };
 
-export async function createAuthRouter(connection: Connection, config: AuthConfig) {
+export async function createAuthentication(connection: Connection, config: AuthConfig) {
   const users = userModel(connection);
   await users.createIndexes();
   const sessions = await configureSessions(connection, config);
@@ -72,6 +72,7 @@ export async function createAuthRouter(connection: Connection, config: AuthConfi
     }
     next();
   };
+  const protect = [secureTransport, sessions.middleware, requireUser];
 
   router.post(
     '/login',
@@ -147,21 +148,18 @@ export async function createAuthRouter(connection: Connection, config: AuthConfi
     },
   );
 
-  router.get('/me', secureTransport, sessions.middleware, requireUser, (request, response) => {
+  router.get('/me', ...protect, (request, response) => {
     response.json(context(request));
   });
 
-  router.post(
-    '/logout',
-    secureTransport,
-    sessions.middleware,
-    requireUser,
-    requireCsrf,
-    async (request, response) => {
-      await sessionOperation((done) => request.session.destroy(done));
-      response.clearCookie(sessions.name, sessions.cookie).status(204).end();
-    },
-  );
+  router.post('/logout', ...protect, requireCsrf, async (request, response) => {
+    await sessionOperation((done) => request.session.destroy(done));
+    response.clearCookie(sessions.name, sessions.cookie).status(204).end();
+  });
 
-  return router;
+  return { router, users, protect };
+}
+
+export async function createAuthRouter(connection: Connection, config: AuthConfig) {
+  return (await createAuthentication(connection, config)).router;
 }

@@ -33,11 +33,22 @@ The candidate supplied the architecture decisions and lifecycle rules. Phase 02B
 
 The design outcome is recorded in [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md), [API contract](API_CONTRACT.md), and [test plan](TEST_PLAN.md). Runtime behavior, password-library compatibility, and application tests await implementation. The prompt transcript, screenshots, and tool identities were not supplied.
 
+## Activity 02 — Core API planning and partial contract work
+
+The candidate supplied the Code0 plan at `C:\Users\Shashank\.code0\plans\opstrack-phase-05a-core-apis.md`. It covered the catalog, incident workflow and environments, atomic conditional writes, isolated tests, and documentation. The starting working tree at `b972a8f` contained Code0's untracked [service contract](../packages/contracts/src/services.ts) and its export in the [shared contract index](../packages/contracts/src/index.ts).
+
+| Code0 attempt | Reported outcome |
+| --- | --- |
+| Auto mode | Failed to write `apps/api/src/services/model.ts`. |
+| Normal mode | Failed to write `apps/api/src/services/model.ts`. |
+
+The service model was absent at the start of recovery. Phase 05B verified that the supplied plan covered the adopted environment values, service uniqueness and stable IDs, startup indexes, version-filtered incident writes, bounded history, and isolated tests. The starting service contract defined ObjectId validation, the trimmed name schema and service DTO, and NFKC/lowercase name-key normalization. At the start of Phase 05B, its Git blob ID was `85b47fa955715d781d3681f5bf251f203746bc99`, matching the Phase 05A record before review. The export remains in the shared contract index.
+
+Regular Codex CLI completed the models, routes, incident contracts, and integration tests in Phase 05A. Phase 05B verified catalog normalization, collision handling, stable references, the incident workflow, and concurrency in isolated MongoDB. The review retained the original service schema structure and normalization and added well-formed Unicode validation to prevent data changes during storage. Regular Codex CLI made that change and the HTTP error corrections. [Phase 05B verification results](../CODEX_PROGRESS.md#phase-05b--independent-backend-verification)
+
+**Outcome: verified as a qualifying planning and partial contract activity.** The plan and source changes support this scope. The Auto and Normal editing failures are candidate-reported and the extension transcript, execution metrics, and cause of those failures are unavailable.
+
 ## Remaining activity slots
-
-### Activity 02 — Pending
-
-Record the task, extension/provider, date when available, contribution, independent verification, actual result, and evidence reference after use.
 
 ### Activity 03 — Pending
 
@@ -47,4 +58,4 @@ Record the task, contribution, verification, actual result, and evidence referen
 
 Use these slots only for qualifying development tasks that actually occur.
 
-**Count:** 1 completed qualifying activity toward the required 3–5.
+**Count** — 2 verified qualifying activities toward the required 3–5.

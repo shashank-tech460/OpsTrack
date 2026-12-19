@@ -1,34 +1,55 @@
 import express from 'express';
 import type { Router } from 'express';
 import helmet from 'helmet';
+import type { Connection } from 'mongoose';
 import { extname, join, resolve } from 'node:path';
 import { API_BASE_PATH } from '@opstrack/contracts';
 import type { ApiSuccess, Health } from '@opstrack/contracts';
 import type { AppConfig } from './config.js';
-import {
-  databaseUnavailable,
-  handleErrors,
-  HttpError,
-  requestContext,
-  writeError,
-} from './http.js';
+import { createAuthentication } from './auth/router.js';
+import { incidentModel } from './incidents/model.js';
+import { createIncidentRouter } from './incidents/router.js';
+import { coreRequestGuards, defaultRequestGuards } from './request-guards.js';
+import { serviceModel } from './services/model.js';
+import { createServiceRouter } from './services/router.js';
+import { databaseUnavailable, handleErrors, requestContext, writeError } from './http.js';
 import type { Logger } from './http.js';
 
 type AppOptions = {
   config: Pick<AppConfig, 'NODE_ENV' | 'APP_ORIGIN' | 'TRUSTED_PROXY_IP'>;
   checkDatabase: () => Promise<boolean>;
   authRouter?: Router;
+  servicesRouter?: Router;
+  incidentsRouter?: Router;
   logger?: Logger;
   webDirectory?: string;
 };
 
 const healthy: ApiSuccess<Health> = { data: { status: 'ok' } };
-const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export async function initializeApiRoutes(
+  connection: Connection,
+  config: Pick<AppConfig, 'NODE_ENV' | 'APP_ORIGIN' | 'SESSION_SECRET'>,
+) {
+  const auth = await createAuthentication(connection, config);
+  const services = serviceModel(connection);
+  const incidents = incidentModel(connection);
+  await services.createIndexes();
+  await incidents.createIndexes();
+  const guards = coreRequestGuards(auth.protect, config.APP_ORIGIN);
+  return {
+    authRouter: auth.router,
+    servicesRouter: createServiceRouter(services, guards),
+    incidentsRouter: createIncidentRouter(incidents, services, auth.users, guards),
+  };
+}
 
 export function createApp({
   config,
   checkDatabase,
   authRouter,
+  servicesRouter,
+  incidentsRouter,
   logger = console,
   webDirectory,
 }: AppOptions) {
@@ -54,37 +75,13 @@ export function createApp({
     }),
   );
 
-  const api = express.Router();
-  api.use((request, response, next) => {
+  app.use('/api', (_request, response, next) => {
     response.setHeader('Cache-Control', 'no-store');
-    if (!safeMethods.has(request.method) && request.get('Origin') !== config.APP_ORIGIN) {
-      next(
-        new HttpError({
-          status: 403,
-          code: 'ORIGIN_DENIED',
-          message: 'The request origin is not allowed.',
-        }),
-      );
-      return;
-    }
-
-    const length = request.get('Content-Length');
-    const hasBody =
-      (length !== undefined && length !== '0') || Boolean(request.get('Transfer-Encoding'));
-    if (hasBody && !request.is('application/json')) {
-      next(
-        new HttpError({
-          status: 415,
-          code: 'UNSUPPORTED_MEDIA_TYPE',
-          message: 'Use an application/json request body.',
-        }),
-      );
-      return;
-    }
     next();
   });
-  api.use(express.json({ limit: '32kb', inflate: false }));
-  app.use('/api', api);
+  if (servicesRouter) app.use(API_BASE_PATH + '/services', servicesRouter);
+  if (incidentsRouter) app.use(API_BASE_PATH + '/incidents', incidentsRouter);
+  app.use('/api', defaultRequestGuards(config.APP_ORIGIN));
 
   const v1 = express.Router();
   v1.get('/health/live', (_request, response) => {

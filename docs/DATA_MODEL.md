@@ -22,6 +22,7 @@ Apply unique indexes before handling requests and map service name collisions to
 | `title`, `titleKey` | Trimmed title, 3–120 characters. `titleKey` is NFKC-normalized and lowercase for prefix search. Generate it on create and title edit. |
 | `description` | Trimmed string, 1–4,000 characters |
 | `severity` | `SEV1`, `SEV2`, `SEV3`, or `SEV4` |
+| `environment` | Required incident classification. One of `production`, `staging`, or `development`. |
 | `status` | `open`, `investigating`, `resolved`, or `closed` |
 | `resolution` | Null or `{ notes, resolvedAt, resolvedBy }`. Notes are trimmed and 1–2,000 characters. The server sets the date and actor. Current resolution is present in Resolved and Closed. |
 | `previousResolution` | Null or the latest resolution copied during a reopen. Retained independently of timeline trimming until another reopen replaces it. |

@@ -21,9 +21,11 @@ Base path `/api/v1`. Successful JSON responses use `{"data": ...}`. Incident lis
 | `POST /incidents/:id/assignment` | Signed in + CSRF + `If-Match` | AssignmentBody | `200` IncidentDetail and new `ETag` |
 | `POST /incidents/:id/transitions` | Signed in + CSRF + `If-Match` | TransitionBody | `200` IncidentDetail and new `ETag` |
 | `DELETE /incidents/:id` | Admin + CSRF + `If-Match` | No body | `204` |
-| `GET /dashboard` | Signed in | None | `200` Dashboard |
+| `GET /dashboard` (planned) | Signed in | None | `200` Dashboard |
 
 All body-bearing routes require `application/json` and enforce a 32 KiB limit. Unsafe calls require the exact `Origin`. Login also requires `X-OpsTrack-Intent: login`. Protected unsafe calls carry `X-CSRF-Token` from `/auth/me` or login. See [architecture](ARCHITECTURE.md) for cookie, session, and CSRF lifetime.
+
+Service and incident endpoints return `400 INVALID_JSON` for JSON syntax errors and `422 VALIDATION_FAILED` for valid JSON with the wrong shape. Service names, incident titles, descriptions and resolution notes, and title searches require well-formed Unicode. Malformed percent encoding in a resource ID returns `400 INVALID_ID`. [JSON values and Unicode](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.2)
 
 Login initializes the CSRF token, and `GET /auth/me` returns the current token when a signed-in client reloads. `GET /auth/me` returns `401 AUTH_REQUIRED` for an absent or expired session. Accounts are provisioned with the local operator script.
 
@@ -33,7 +35,7 @@ Login initializes the CSRF token, and `GET /auth/me` returns the current token w
 | --- | --- |
 | LoginBody | `{email, password}`. Email is trimmed and lowercased, valid, at most 254 characters. Password is 1–128 UTF-8 bytes, with no trimming or normalization. Provisioning requires at least 12 Unicode code points within the same byte limit. |
 | ServiceNameBody | `{name}`. Trimmed, 1–80 characters. Normalized name must remain nonblank and unique. |
-| IncidentCreateBody | `{serviceId, title, description, severity}`, all required. Existing service ID, trimmed title 3–120, trimmed description 1–4,000, severity `SEV1` through `SEV4`. |
+| IncidentCreateBody | `{serviceId, title, description, severity, environment}`, all required. Existing service ID, trimmed title 3–120, trimmed description 1–4,000, severity `SEV1` through `SEV4`, and environment `production`, `staging`, or `development`. |
 | IncidentEditBody | A nonempty partial IncidentCreateBody. An identical resulting record returns `422 NO_CHANGE`. |
 | AssignmentBody | `{action}` with `claim` or `release`. Claim assigns an unassigned incident to the requester. Release needs the current assignee or an admin. Claiming an assigned record or releasing an unassigned record returns `409 ASSIGNMENT_CONFLICT`. |
 | TransitionBody | `{to:"resolved", notes}` with trimmed notes 1–2,000, or `{to:"investigating"|"closed"}` with no notes field. The backend enforces the [transition matrix](DATA_MODEL.md#transition-matrix). |
@@ -48,6 +50,7 @@ All incident updates, assignment operations, and transitions reject Closed with 
 | `limit` | Integer 1–50, default 20 |
 | `status` | One of `open`, `investigating`, `resolved`, `closed` |
 | `severity` | One of `SEV1`, `SEV2`, `SEV3`, `SEV4` |
+| `environment` | One of `production`, `staging`, `development` |
 | `serviceId` | One ObjectId string |
 | `q` | 2–80 characters after trimming and normalization. Literal prefix of the normalized title. Escape regex metacharacters before building an anchored query. |
 | `sort` | `updated_desc` (default), `created_desc`, `created_asc` |
@@ -62,7 +65,7 @@ Filters are optional and combined with AND. Reject unknown keys and repeated val
 | UserRef | `{id, displayName}` |
 | AuthContext | `{user:{id, displayName, email, role}, csrfToken, expiresAt}`, role `member` or `admin` |
 | Service | `{id, name, createdAt, updatedAt}` |
-| IncidentSummary | `{id, serviceId, title, severity, status, createdBy:UserRef, assignee:UserRef|null, createdAt, updatedAt, closedAt:date|null, resolvedAt:date|null, version}` |
+| IncidentSummary | `{id, serviceId, title, severity, environment, status, createdBy:UserRef, assignee:UserRef|null, createdAt, updatedAt, closedAt:date|null, resolvedAt:date|null, version}` |
 | IncidentDetail | IncidentSummary plus `{description, resolution:Resolution|null, previousResolution:Resolution|null, timeline:Event[], timelineTruncated:boolean}` |
 | Resolution | `{notes, resolvedAt, resolvedBy:UserRef}` |
 | Event | `{version, at, actor:UserRef, type, detail}`. Detail follows the [model](DATA_MODEL.md#atomic-writes-and-retention), with nested resolution actors serialized as UserRef. |
@@ -74,6 +77,8 @@ Use the service catalog to resolve current service names. Do not send hashes, ra
 ## Concurrency and error mapping
 
 Incident detail responses use strong `ETag: "incident:<id>:v<version>"` for the stable JSON representation. The client submits the last seen tag verbatim in `If-Match`. Accept exactly one strong OpsTrack incident tag. Missing tags yield `428`. Weak tags, wildcards, malformed tags, and tag lists yield `400`. Well-formed mismatches yield `412`. After authentication, request guards, and input validation, a missing or deleted target yields `404`. Re-check visibility if a conditional write loses a race. [HTTP preconditions](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match), [HTTP 428](https://www.rfc-editor.org/rfc/rfc6585.html#section-3)
+
+Existing-incident writes check visibility before the precondition and evaluate workflow and ownership rules against the matched version. Admin-only routes verify the role before accessing the target.
 
 | Status | Codes and conditions |
 | --- | --- |
