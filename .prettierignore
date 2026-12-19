@@ -1,0 +1,12 @@
+node_modules/
+.opstrack-local/
+dist/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+
+# Assessment records and architecture documents retain their authored layout.
+/CODEX_PROGRESS.md
+/ASSESSMENT_CHECKLIST.md
+/docs/*.md

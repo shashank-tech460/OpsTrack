@@ -144,22 +144,40 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Completed and pending phases
 
+### Phase 03 — Project scaffolding and technical foundation
+
+**Outcome: PASS.** Created the root npm workspace and lockfile, `apps/api`, `apps/web`, `packages/contracts`, `tests/e2e`, the workflow directory placeholder, environment templates, tool configurations, and a preliminary [README](README.md). The local foundation commit uses the subject `chore: scaffold OpsTrack MERN workspace`.
+
+- Verified an engine-strict `npm ci` on Node.js 22.17.1 and npm 10.9.2. Vite 7.3.8 is pinned across the workspace and Vitest because npm 10's optional-peer resolution failed against a newer Vite branch. ESLint 10.9.1 remains compatible. The newer lint dependency chain requires Node 22.18.0 or later.
+- Express serves liveness and readiness under `/api/v1/health`. It uses validated config, request IDs, Helmet, safe logging, centralized JSON errors, bounded parsing and MongoDB timeouts, and graceful shutdown. Shared Zod contracts cover health, error and success envelopes, pagination, and the agreed enums.
+- React displays the API and database status using the Vite development proxy. The production Express entry point served the built HTML, JavaScript, SPA fallback, and API from one origin. Application processes used for verification were stopped.
+- Native Argon2id 0.44.0 passed on Windows with 19 MiB memory, two iterations, and one lane. It accepted the correct password, rejected an incorrect password, and generated different salts. The standalone check measured about 22 ms per hash.
+- The existing MongoDB 8.0.11 instance answered readiness and handled a fixture write and read in an allocated `opstrack_test_<random-hex>` database. Guard tests reject unsafe URIs and mismatched namespaces. Cleanup was restricted to the allocated test database.
+- Type checking, ESLint, Prettier, and all workspace builds passed. Vitest reported 24 passed and 0 failed across five files. Playwright reported 1 passed and 0 failed against installed Edge, with no browser download. Rollup emitted two warnings about Zod annotation comments and completed the build.
+- The production dependency audit reported zero findings. The full audit reported two moderate development-tool entries in the ESLint/minimatch chain, with zero high or critical findings. Patched Mongoose/MongoDB driver and Zod releases removed the initial high and critical findings.
+- Before installation, C: had 2.720 GiB free and D: had 146.839 GiB free. After verification, C: had 2.706 GiB free (14.0 MiB less) and D: had 146.038 GiB free (819.5 MiB less). Project dependencies, caches, and test artifacts are on D:.
+- Git ignore checks passed for 20 generated or sensitive paths and three trackable paths. Checklist items A20, A22, and A23 are verified. Together with A14, this brings the count to four verified and 24 pending. The Code0 activity count remains one.
+
+### Phase status
+
 | Phase | Status | Outcome or planned scope |
 | --- | --- | --- |
 | 00 — Environment verification and tracking | Completed · PARTIAL PASS | Verified the baseline and created the assessment trackers. Code0 was absent at that time. |
 | 01 — Code0 setup and environment isolation | Completed | Verified storage isolation and Code0 installation. The candidate later verified the in-editor connection. |
 | 02B — Architecture finalization and repository initialization | Completed · PASS | Finalized MVP design and verification plan, documented Activity 01, and initialized the local repository. |
-| 03 — Project bootstrap and implementation | Pending | Scaffold the workspaces, verify the selected password library, implement the core workflow, and record further Code0 activities. |
-| 04 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
-| 05 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
+| 03 — Project scaffolding and technical foundation | Completed · PASS | Verified the workspace, native password hashing, real MongoDB integration, and status page in development and production. |
+| 04 — Core MVP implementation | Pending | Implement local account provisioning, sessions and CSRF, service catalog, and the incident workflow with conditional writes. |
+| 05 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
+| 06 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
 
-Phases 03 through 05 are proposed milestones.
+Phases 04 through 06 are proposed milestones.
 
 ## Known blockers and risks
 
 - One of the required 3–5 Code0 activities is complete. Two to four additional development activities need evidence and independent verification.
-- Windows/Node Argon2id compatibility and the application security and concurrency behavior require runtime checks. The design specifies a scrypt fallback if the native module fails to load.
-- C: had 3.105 GiB free after the installation. Run the initializer in each OpsTrack tool session so project caches stay on D:.
+- The account, session, authorization, incident concurrency, and dashboard behavior remain to be implemented and verified. Native Argon2id is available for the account workflow.
+- The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
+- C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
 - Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
 
 ## Code0 activity tracking
@@ -168,4 +186,4 @@ Phases 03 through 05 are proposed milestones.
 
 ## Next recommended phase
 
-Phase 03 — Project bootstrap and implementation. Establish the npm workspaces and verify the selected password library against the isolated D-drive setup. Build sign-in and the smallest report-to-resolution workflow against `opstrack_dev` with an isolated test database, then verify concurrency and admin boundaries before adding charts.
+Phase 04 — Core MVP implementation. Build account provisioning, sessions and CSRF, then implement the smallest report-to-resolution workflow. Verify concurrent updates and member/admin permissions with isolated database tests before adding charts. Record further Code0 activities only after actual use and independent verification.

@@ -1,0 +1,25 @@
+{
+  "name": "@opstrack/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --import=tsx --watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opstrack/contracts": "0.1.0",
+    "argon2": "0.44.0",
+    "express": "5.2.1",
+    "helmet": "8.1.0",
+    "mongoose": "9.13.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/supertest": "6.0.3",
+    "supertest": "7.2.2"
+  }
+}

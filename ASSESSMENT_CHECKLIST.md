@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Phase 02B verified the documented design limitations. The other criteria retain their implementation, testing, or submission gates. Mark an item verified after recording its acceptance evidence.
+Phase 02B verified the documented design limitations. Phase 03 verified the README description, technology list, and architecture overview. Foundation tests cover health, API error handling, and isolated MongoDB access. The incident workflow, broader API and database tests, and submission gates remain pending.
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -25,10 +25,10 @@ Phase 02B verified the documented design limitations. The other criteria retain 
 | A17 | Document independent Code0 verification | Record the manual review, tests, or comparison performed independently for each activity, with evidence and results. | Pending |
 | A18 | Document actual Code0 outcomes | Record which suggestions were adopted, revised, or rejected and what actually happened for each activity. | Pending |
 | A19 | Public GitHub repository | Open the final repository URL without an authenticated session and verify the project files and README are visible. | Pending |
-| A20 | README project description | Confirm the README states what OpsTrack does, who uses it, and the problem it addresses. | Pending |
+| A20 | README project description | The [README](README.md#opstrack) describes OpsTrack, its operations team users, and the incident tracking problem. | Verified |
 | A21 | README features | Confirm the README lists the implemented core features. | Pending |
-| A22 | README technologies | Confirm the README lists the technologies actually used. | Pending |
-| A23 | README architecture | Confirm the README explains how the frontend, backend, and database fit together and how code is organized. | Pending |
+| A22 | README technologies | The [README technology table](README.md#current-status) lists the verified foundation stack. | Verified |
+| A23 | README architecture | The [README architecture overview](README.md#current-status) describes the npm workspaces, same-origin web and API, and Mongoose connection to MongoDB. | Verified |
 | A24 | README installation | Follow the README's prerequisites and installation instructions in a clean checkout. | Pending |
 | A25 | README run instructions | Start the application and run a core workflow using the documented commands and configuration. | Pending |
 | A26 | README screenshots or demo | Open the screenshots or demo from the public README and verify that they show the implemented application. | Pending |
