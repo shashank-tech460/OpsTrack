@@ -1,0 +1,24 @@
+.opstrack-local/
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+.npmrc
+.npmrc.local
+.envrc
+secrets/
+credentials*.json
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Local logs
+logs/
+*.log

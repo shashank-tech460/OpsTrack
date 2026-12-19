@@ -1,0 +1,171 @@
+# OpsTrack assessment progress
+
+## Project overview
+
+OpsTrack is a planned single-team MERN application for tracking cloud incidents from report through resolution. The Phase 02B architecture fixes the MVP workflow, data model, API contract, and verification plan.
+
+- **Role** — Software Developer Intern at Frigga Cloud Labs
+- **Deadline** — 22 December 2026 at 1:55 PM IST
+- **Workspace** — `D:\Frigga-Assessment`
+- **Phase 00 inspection date** — 19 December 2026
+
+## Mandatory assessment requirements
+
+- Build a small, functional MERN application that solves a practical real-world problem.
+- Define core features and user workflows.
+- Build a React frontend, Node.js and Express APIs, and MongoDB persistence.
+- Implement appropriate validation and error handling with a clean, maintainable project architecture.
+- Test major workflows, API responses, and database operations.
+- Document known limitations.
+- Genuinely use the `frigga.code0` VS Code extension for 3–5 development activities.
+- Document Code0 contributions, independent verification, and actual outcomes.
+- Publish the project in a public GitHub repository.
+- Write a README describing the project, features, technologies, architecture, installation, run instructions, screenshots or demo, and Code0 experience.
+- Be able to explain the implementation as the candidate.
+
+See [ASSESSMENT_CHECKLIST.md](ASSESSMENT_CHECKLIST.md) for verification criteria.
+
+## Evaluation weights
+
+| Evaluation area | Weight |
+| --- | ---: |
+| Technical implementation | 25% |
+| Code quality | 20% |
+| Problem-solving | 15% |
+| AI tool usage | 15% |
+| Functionality and testing | 10% |
+| GitHub and documentation | 10% |
+| Independent understanding | 5% |
+
+## Selected technology stack
+
+| Layer | Selected tools |
+| --- | --- |
+| Frontend | React, Vite, TypeScript, Tailwind CSS, shadcn/ui, Lucide React, Recharts |
+| Backend and persistence | Node.js, Express, MongoDB, Mongoose |
+| Validation and authentication | Shared Zod contracts, MongoDB-backed sessions, HTTP-only cookies, and CSRF protection |
+| Testing and CI | Vitest, Supertest, Playwright, GitHub Actions |
+
+## Phase 00 inspection results
+
+| Check | Observed result |
+| --- | --- |
+| Workspace | Confirmed `D:\Frigga-Assessment`. The directory had zero entries, including hidden entries, before these two tracking files were created. |
+| Operating system | Windows 11 Home Single Language, 64-bit, version `10.0.26300`, build `26300` |
+| PowerShell | Windows PowerShell `5.1.26100.9818`, Desktop edition |
+| RAM | 2.96 GiB available of 15.69 GiB usable at inspection |
+| C: storage | 2.94 GiB free of 198.18 GiB, NTFS |
+| D: storage | 146.84 GiB free of 277.47 GiB, NTFS |
+| Node.js | `22.17.1` |
+| npm | `10.9.2`, verified via `npm.cmd` |
+| Git | `2.45.1.windows.1` |
+| GitHub CLI | `2.101.0` |
+| VS Code CLI | `1.151.1` x64. Version and extension inventory commands exited successfully and emitted a Crashpad diagnostic. |
+| Codex CLI | `0.179.0` |
+| MongoDB server (`mongod`) | `8.0.11`. Windows `MongoDB` service running with startup mode `Auto`, PID `5464`. |
+| MongoDB shell | `mongosh 2.7.0`. Legacy `mongo` command absent from PATH. |
+| MongoDB availability | TCP on `127.0.0.1:27017` connected. `mongosh` returned `1` for `db.adminCommand({ping:1}).ok`. IPv6 loopback `::1:27017` did not connect within the probe timeout. The ping verifies server availability. Application authentication, persistence, and database operations remain pending. |
+| Code0 | `frigga.code0` was absent from the 65 extensions listed by the local VS Code CLI and from the default local extension folder. Version unavailable. Zero activities verified. |
+| GitHub authentication | `gh auth status --hostname github.com --active` exited `0` and reported an active login. Account details and credentials were excluded from the report. |
+| npm cache | Effective path `D:\Clinware-Assessment\cache\npm` via a process-only `npm_config_cache` override. Directory and `_cacache` and `_logs` subdirectories exist. The three top-level entries were counted without reading cache or log contents. |
+| Temporary directory | Effective process `TEMP` and `TMP` point to `D:\Clinware-Assessment\temp`, which exists. User settings point to `%USERPROFILE%\AppData\Local\Temp` and machine settings to `C:\WINDOWS\TEMP`. |
+| Playwright browser storage | `PLAYWRIGHT_BROWSERS_PATH` was unset in process, user, and machine scopes. The default `%LOCALAPPDATA%\ms-playwright` directory on C: exists with five top-level entries, including browser cache folders `chromium-1234` and `ffmpeg-1011`. Browser launches were outside Phase 00. |
+
+### Development ports
+
+| Port | Status at inspection |
+| --- | --- |
+| 3000 | No listener detected. Neither loopback probe connected. |
+| 4000 | No listener detected. Neither loopback probe connected. |
+| 5000 | No listener detected. Neither loopback probe connected. |
+| 5173 | No listener detected. Neither loopback probe connected. |
+| 27017 | Occupied by MongoDB on IPv4 loopback. The TCP connection and MongoDB protocol ping succeeded. |
+
+The raw Windows connection table associated `127.0.0.1:27017` with the MongoDB service PID but returned a state value of `0`. The live TCP connection and MongoDB ping establish availability independently of that state field. Recheck development ports immediately before starting servers.
+
+## Phase 01 — Code0 setup and environment isolation
+
+Phase 01 ended with environment isolation and Code0 installation verified. The candidate subsequently confirmed Frigga sign-in and a successful read-only Codex response inside VS Code. The connectivity check was setup evidence.
+
+Phase 01 set up an isolated local environment, installed the official extension, and checked its provider and authentication documentation. The assessment checklist retains all 28 criteria as pending.
+
+### Environment isolation
+
+Run `& .\scripts\Initialize-OpsTrack.ps1` from the workspace in each PowerShell session that will run project tools. The script uses its own location to find the workspace. The following paths are relative to `D:\Frigga-Assessment` in this table and are set as absolute paths by the script.
+
+| Setting | Local path |
+| --- | --- |
+| `npm_config_cache` | `.opstrack-local\cache\npm` |
+| `PLAYWRIGHT_BROWSERS_PATH` | `.opstrack-local\cache\playwright` |
+| `TEMP`, `TMP` | `.opstrack-local\temp` |
+| Local log directory | `.opstrack-local\logs` |
+
+The script passed two runs from outside the workspace on Windows PowerShell 5.1. Every configured path resolved inside the workspace. npm reported the isolated cache, and a child Node process received the browser path and used the isolated temporary directory. User and machine environment values were identical before and after. The `.gitignore` rules cover local output and secrets, with `!.env.example` after `.env.*` to allow templates.
+
+### Code0 installation and capabilities
+
+The first CLI attempt returned HTTP 503. The retry of `code --install-extension frigga.code0` succeeded. `code --list-extensions --show-versions` returned `frigga.code0@2.3.5`. The installed `package.json` confirms publisher `frigga`, version `2.3.5`, a VS Code requirement of `^1.90.0`, and activation on `onStartupFinished`. The Phase 00 VS Code version `1.151.1` satisfies that requirement.
+
+| Item | Evidence and status |
+| --- | --- |
+| Providers | The bundled README documents free OpenRouter models, Claude Code (`claude`), OpenAI Codex (`codex`), GitHub Copilot CLI (`copilot`), and Cursor (`cursor-agent`). Copilot CLI requires version 1.0.113 or later. |
+| Frigga authentication | The candidate confirmed Frigga sign-in. The documented organisation requirement applies to graph, plans, and tasks. |
+| Codex authentication | `codex login status` reported an active ChatGPT login in PowerShell. The candidate confirmed a successful Codex turn in CodeZero. The extension's internal credential flow was outside the observed check. |
+| Cost | The README documents a free OpenRouter path with request limits and optional paid models. CLI providers use their own subscriptions or API credentials. |
+
+Evidence comes from the installed `package.json` and `readme.md` for version 2.3.5. [Official Marketplace listing](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+
+### Candidate-confirmed integration in VS Code
+
+The candidate chose Codex, `GPT-6.2-Sol`, High reasoning, and the Code-Zero agent. The read-only connectivity test succeeded in 5 seconds with 9.6k tokens reported. See [Code0 evidence](docs/CODE0_USAGE.md) for the separate qualifying architecture activity.
+
+### Storage impact and tracked files
+
+| Drive | Before first install attempt | After successful install | Observed change |
+| --- | ---: | ---: | --- |
+| C: | 3.101 GiB free | 3.105 GiB free | About 4 MiB more free overall |
+| D: | 146.839 GiB free | 146.839 GiB free | No change in the measured free bytes |
+
+The installed extension files on C: total 19.75 MiB in logical size. Net free space varies as other processes write or release files. Project caches, logs, and temporary files are on D:.
+
+- Created `.gitignore`, `scripts/Initialize-OpsTrack.ps1`, and the `.opstrack-local` directory structure.
+- Updated `CODEX_PROGRESS.md`. `ASSESSMENT_CHECKLIST.md` remains as written in Phase 00 because Phase 01 did not complete any assessment criterion.
+
+## Phase 02B — Architecture finalization and repository initialization
+
+The finalized MVP includes local account provisioning and sign-in, member/admin authorization, service catalog, incident reporting and assignment, the enforced lifecycle, bounded incident history, filtered browsing, and a UTC dashboard. The app uses npm workspaces, a shared Zod package, and the existing standalone MongoDB. Docker is optional.
+
+- Use fixed eight-hour sessions and require same-origin CSRF checks. Prefer Argon2id after a Windows/Node smoke test, with a documented Node scrypt fallback.
+- Require an incident version for each existing-record write. Persist the change and event together, retain the newest 100 events, and keep the most recent previous resolution separately. Hide soft-deleted records from operational queries and metrics.
+- Use stable service IDs across renames, literal title-prefix search with bounded pagination, and isolated test databases on loopback. Add any Recharts view after the core workflows pass.
+- Created [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [API contract](docs/API_CONTRACT.md), [test plan](docs/TEST_PLAN.md), and [Code0 evidence](docs/CODE0_USAGE.md). This phase produced design documents, with implementation and application tests still pending.
+- Initialized local Git on `main` with zero remotes. Both configured Git identities were usable. Git verified 24 ignore cases and five trackable paths, including `.env.example` at root and in nested apps. The initial commit uses the subject `docs: establish OpsTrack assessment architecture`.
+- Verified checklist item A14 for the documented design limitations and their impact. The other 27 requirements retain their pending implementation, validation, or submission gates.
+
+## Completed and pending phases
+
+| Phase | Status | Outcome or planned scope |
+| --- | --- | --- |
+| 00 — Environment verification and tracking | Completed · PARTIAL PASS | Verified the baseline and created the assessment trackers. Code0 was absent at that time. |
+| 01 — Code0 setup and environment isolation | Completed | Verified storage isolation and Code0 installation. The candidate later verified the in-editor connection. |
+| 02B — Architecture finalization and repository initialization | Completed · PASS | Finalized MVP design and verification plan, documented Activity 01, and initialized the local repository. |
+| 03 — Project bootstrap and implementation | Pending | Scaffold the workspaces, verify the selected password library, implement the core workflow, and record further Code0 activities. |
+| 04 — Quality assurance and CI | Pending | Run workflow, API, and database tests and verify GitHub Actions. |
+| 05 — Documentation and submission | Pending | Finish the README and demo evidence, verify the public repository, and prepare the candidate walkthrough. |
+
+Phases 03 through 05 are proposed milestones.
+
+## Known blockers and risks
+
+- One of the required 3–5 Code0 activities is complete. Two to four additional development activities need evidence and independent verification.
+- Windows/Node Argon2id compatibility and the application security and concurrency behavior require runtime checks. The design specifies a scrypt fallback if the native module fails to load.
+- C: had 3.105 GiB free after the installation. Run the initializer in each OpsTrack tool session so project caches stay on D:.
+- Available RAM was 2.96 GiB at the Phase 00 inspection. Parallel build and browser test capacity remains unverified.
+
+## Code0 activity tracking
+
+**Completed qualifying activities** — 1 of the required 3–5. In Activity 01 the candidate used Code0's feature-plan playbook for architecture planning and reported 1 minute 34 seconds, 18k tokens, and 2 tools. The independent design review records accepted and refined recommendations. Runtime validation remains pending. [Activity 01 and remaining slots](docs/CODE0_USAGE.md)
+
+## Next recommended phase
+
+Phase 03 — Project bootstrap and implementation. Establish the npm workspaces and verify the selected password library against the isolated D-drive setup. Build sign-in and the smallest report-to-resolution workflow against `opstrack_dev` with an isolated test database, then verify concurrency and admin boundaries before adding charts.

@@ -1,0 +1,61 @@
+# OpsTrack architecture
+
+## Topology and repository
+
+~~~mermaid
+flowchart LR
+    Browser["Browser / React UI"]
+    Vite["Vite dev server / same-origin API proxy"]
+    API["Express / REST, sessions, authorization"]
+    DB[("Standalone MongoDB")]
+    Contracts["Shared Zod contracts"]
+    Browser -->|"Development: UI and /api"| Vite
+    Vite -->|"/api"| API
+    Browser -->|"Production HTTPS: UI and /api"| API
+    API -->|"Queries and single-document writes"| DB
+    Contracts -. "Input and DTO types" .-> Browser
+    Contracts -. "Request validation" .-> API
+~~~
+
+Production uses a single origin with Express serving the built UI and API. If a TLS proxy terminates HTTPS, configure trust only for the actual proxy hop and keep the Node listener private. Development binds Vite and Express to loopback. Use `http://127.0.0.1:5173` as the browser origin and proxy `/api` to `127.0.0.1:4000`. Configure an exact `APP_ORIGIN` per environment and disable cross-origin API access.
+
+| Path | Planned responsibility |
+| --- | --- |
+| `apps/web/` | React, Vite, TypeScript, Tailwind CSS, Lucide, selective shadcn/ui components, and a small Recharts dashboard after core verification |
+| `apps/api/` | Express and TypeScript routes, domain services, security middleware, Mongoose models, index setup, and production static hosting |
+| `packages/contracts/` | Browser-safe Zod schemas and inferred types. Persistence and security code stay in the API. |
+| `tests/e2e/` | Playwright workflow checks |
+| `docs/` | Requirements, architecture, data, API, tests, and assessment evidence |
+| `scripts/` | PowerShell environment initializer and future local provisioning and seed entry points |
+| `.github/workflows/` | Planned verification workflow |
+
+Use npm workspaces and a root lockfile. React owns navigation and view states. Express owns authorization, validation, state transitions, query rules, and persistence. Keep domain logic callable from tests, with Mongoose at the data boundary. MongoDB 8.0 standalone is sufficient because a change to an incident and its timeline takes one document write. Docker and replica-set features are optional infrastructure. [MongoDB atomic writes](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/)
+
+## Authentication and authorization
+
+- Accounts are created by a local operator command with explicit member/admin role and a masked password prompt. Operate it against the selected OpsTrack database. Require a unique normalized email and refuse duplicate creation. No default credentials, public registration, or HTTP admin provisioning. Synthetic seed data may create demo accounts only in an explicitly selected development or test database, using operator-provided passwords.
+- Prefer Argon2id with at least 19 MiB, two iterations, and one lane. Check the selected package on Windows x64 and Node.js 22.17.1 at implementation start with an install, hash, and verify smoke test. The upstream package documents x64 Windows prebuilt binaries. If the smoke test fails, choose asynchronous Node `crypto.scrypt` for the build with `N=2^17`, `r=8`, `p=1`, at least 16 random salt bytes, a 64-byte derived key, and `maxmem=256 MiB`. Store the algorithm and parameters with the digest and compare equal-length scrypt results with `timingSafeEqual`. Choose the write algorithm before provisioning accounts. Fail explicitly on unsupported stored formats. [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [node-argon2 binaries](https://github.com/ranisalt/node-argon2#prebuilt-binaries), [Node.js scrypt API](https://nodejs.org/download/release/v22.17.1/docs/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback)
+- Issue a fresh random 32-byte opaque session token on successful sign-in. Store only its SHA-256 digest plus session metadata. A session has a fixed eight-hour lifetime with no sliding renewal. Check expiry on each authenticated request and load the current active user and role. Logout deletes the current session record and clears its cookie. Disabling a user blocks future authenticated requests. An operator that re-enables a user must first revoke that user's existing sessions. Requests already authorized may finish during concurrent revocation. MongoDB TTL removes expired rows eventually. [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [MongoDB TTL indexes](https://www.mongodb.com/docs/manual/core/index-ttl/)
+- Set `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`, and a lifetime equal to the server expiry. Use `opstrack_sid` on HTTP loopback in development and `__Host-opstrack_sid` with `Secure` in HTTPS production. Logout clears the cookie with matching scope and flags. Serve API responses with `Cache-Control: no-store`.
+- Require the exact configured `Origin` on all unsafe API requests, including login. Login additionally requires a fixed `X-OpsTrack-Intent: login` header and JSON, to prevent form-based login CSRF. Reject login with a valid authenticated session with `409 ALREADY_AUTHENTICATED`. For every authenticated mutation, require `X-CSRF-Token` matching a separate session-bound random 32-byte token. Return it only with login and `GET /auth/me`, keep it in frontend memory, and regenerate it on each new session. Logout or expiry invalidates it with the session. Keep safe methods read-only. [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- Members and admins can view records, report and update active incidents, claim unassigned incidents for themselves, release their own assignments, and run lifecycle transitions. Admins may also release someone else's assignment, create or rename services, and soft-delete incidents including erroneous closed records. Closed incidents reject workflow and assignment changes. Authorization uses the server-side role on each request.
+
+## Security boundaries and failure handling
+
+- Normalize login email, rate-limit login to 10 attempts per source IP per 15 minutes in a single API process, and cap concurrent password checks at two across that process. Return `429` with `Retry-After` on throttling. Use a generic invalid-credentials response and do equivalent password work for missing or inactive accounts. Scope this local limiter to the single-instance MVP.
+- Accept JSON bodies up to 32 KiB and reject unknown fields. Build MongoDB filters from parsed primitives, and escape search input as a literal prefix. Apply security headers in production, including a same-origin content policy and frame protection. Never return stack traces, database errors, passwords, cookies, or CSRF tokens in logs. Include a server-generated request ID in errors and sanitized logs.
+- Fail startup if config, database connection, or required index creation fails. Use one connection with Mongoose buffering disabled and short MongoDB timeouts (2 seconds for server selection and 5 seconds for socket I/O). At runtime, readiness returns `503` if MongoDB does not answer and liveness stays `200`. Database-dependent routes fail closed with `503 DATABASE_UNAVAILABLE`. Leave cookies intact on infrastructure errors.
+- A network interruption can leave an in-flight write outcome unknown. Keep dirty UI input, reload the incident after reconnecting, and compare it before resubmitting. Do not retry writes automatically. For a stale version, load the current record and let the user reapply the desired change.
+- Keep local demo data synthetic and environment secrets out of Git.
+
+## Known limitations
+
+| Limitation | Impact |
+| --- | --- |
+| Single API process and standalone MongoDB | A database outage makes the application unavailable. Login rate-limit counters reset with the API process. |
+| Title-prefix search and offset pagination | A search starts at the beginning of the title. Concurrent edits can shift records between pages. |
+| Timeline retains 100 events | Older changes fall out of the detail view. The most recent previous resolution remains available separately. |
+| Soft deletion with no restore interface | An admin removal hides a record from the application. The underlying record still occupies database storage. |
+| Dashboard uses current incident data | Reopening or deleting an incident can change counts for a past day. |
+
+See the [data model](DATA_MODEL.md) for consistency and the [API contract](API_CONTRACT.md) for schemas and status codes.
