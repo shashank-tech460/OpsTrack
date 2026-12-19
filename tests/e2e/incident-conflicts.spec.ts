@@ -258,10 +258,61 @@ test('admin confirms conditional removal after a stale delete and can remove the
     finish();
   }
   await expect(page).toHaveURL(`/incidents?serviceId=${service.id}`);
-  await expect(
-    page.getByRole('status').filter({ hasText: 'from operational lists.' }),
-  ).toContainText(incident.title);
+  await expect(page.getByRole('status').filter({ hasText: 'from operational lists.' })).toHaveText(
+    'Incident removed from operational lists.',
+  );
   await expect(page.getByRole('heading', { name: 'No matching incidents' })).toBeVisible();
   expect(attempts).toEqual([etag, closed.headers().etag]);
   expect((await request.get(endpoint)).status()).toBe(404);
+});
+
+test('removal feedback appears once without putting the title into browser history', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Removal service');
+  const { incident } = await seedIncident(request, headers, {
+    serviceId: service.id,
+    title: 'Duplicate report for removal',
+  });
+  const { incident: remaining } = await seedIncident(request, headers, {
+    serviceId: service.id,
+    title: 'Report still visible',
+  });
+  const listPath = `/incidents?status=open&serviceId=${service.id}`;
+  await page.goto(listPath);
+  await signIn(page, opsTrack.admin);
+  await page.getByRole('link', { name: incident.title }).click();
+  const before = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: 'Remove incident' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove incident' }).click();
+  await expect(page).toHaveURL(listPath);
+  const notice = page.getByRole('status').filter({ hasText: 'from operational lists.' });
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(incident.title);
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await expect(notice).toHaveText('Incident removed from operational lists.');
+  const removed = page.getByRole('link', { name: incident.title });
+  const visible = page.getByRole('link', { name: remaining.title });
+  await expect(visible).toBeVisible();
+  await expect(removed).toHaveCount(0);
+
+  // Move between entries on the same route, then revisit the removal entry before reloading.
+  await page.getByLabel('Status', { exact: true }).selectOption('');
+  await expect(page).toHaveURL(`/incidents?serviceId=${service.id}`);
+  await expect(notice).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(listPath);
+  await expect(visible).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(`/incidents?serviceId=${service.id}`);
+  await expect(notice).toHaveCount(0);
+  await page.goBack();
+  await page.reload();
+  await expect(page).toHaveURL(listPath);
+  await expect(visible).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(removed).toHaveCount(0);
 });

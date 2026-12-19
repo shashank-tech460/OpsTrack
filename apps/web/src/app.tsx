@@ -5,6 +5,7 @@ import { RequireAdmin, RequireSession } from './auth/session-gates';
 import { DashboardPage } from './features/dashboard/dashboard-page';
 import { IncidentDetailPage } from './features/incidents/incident-detail-page';
 import { IncidentsPage } from './features/incidents/incidents-page';
+import { IncidentRoutes } from './features/incidents/incident-routes';
 import { ReportIncidentPage } from './features/incidents/report-incident-page';
 import { ServicesPage } from './features/services/services-page';
 import { StatusPage } from './features/status/status-page';
@@ -25,9 +26,11 @@ export function App() {
           <Route element={<WorkspaceLayout />}>
             <Route index element={<Navigate to={paths.dashboard} replace />} />
             <Route path={paths.dashboard} element={<DashboardPage />} />
-            <Route path={paths.incidents} element={<IncidentsPage />} />
-            <Route path={paths.reportIncident} element={<ReportIncidentPage />} />
-            <Route path={paths.incidentDetail} element={<IncidentDetailPage />} />
+            <Route element={<IncidentRoutes />}>
+              <Route path={paths.incidents} element={<IncidentsPage />} />
+              <Route path={paths.reportIncident} element={<ReportIncidentPage />} />
+              <Route path={paths.incidentDetail} element={<IncidentDetailPage />} />
+            </Route>
             <Route element={<RequireAdmin />}>
               <Route path={paths.services} element={<ServicesPage />} />
             </Route>

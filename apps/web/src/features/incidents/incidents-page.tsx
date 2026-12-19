@@ -1,8 +1,8 @@
 import { incidentListQuerySchema } from '@opstrack/contracts';
 import { Plus, Siren } from 'lucide-react';
-import { useCallback, useMemo, useRef } from 'react';
-import type { MouseEvent } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent, RefObject } from 'react';
+import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router';
 import { useSessionClient } from '../../auth/auth-provider';
 import { PageHeader } from '../../components/page-header';
 import { ReadError } from '../../components/ui/api-error';
@@ -18,10 +18,22 @@ import { supportedIncidentParams } from './incident-query';
 import type { IncidentFilter } from './incident-query';
 import { IncidentPagination, IncidentResults } from './incident-results';
 
+function RemovalNotice() {
+  const pending = useOutletContext<RefObject<boolean>>();
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    setVisible(true);
+  }, [pending]);
+
+  return visible && <Notice kind="success">Incident removed from operational lists.</Notice>;
+}
+
 export function IncidentsPage() {
   const client = useSessionClient();
-  const { search, state: locationState } = useLocation();
-  const historyState: unknown = locationState;
+  const { search, key } = useLocation();
   const results = useRef<HTMLElement>(null);
   const [, setSearchParams] = useSearchParams();
   const params = useMemo(() => supportedIncidentParams(search), [search]);
@@ -38,14 +50,6 @@ export function IncidentsPage() {
   const hasFilters = Boolean(
     query.q || query.status || query.severity || query.environment || query.serviceId,
   );
-  const removed =
-    historyState &&
-    typeof historyState === 'object' &&
-    'removed' in historyState &&
-    typeof historyState.removed === 'string'
-      ? historyState.removed
-      : null;
-
   function changeFilter(key: IncidentFilter, value: string) {
     const next = new URLSearchParams(params);
     if (value && !(key === 'sort' && value === 'updated_desc')) next.set(key, value);
@@ -88,9 +92,7 @@ export function IncidentsPage() {
           <Plus aria-hidden="true" size={17} /> Report incident
         </Link>
       </PageHeader>
-      {removed && (
-        <Notice kind="success">Removed incident “{removed}” from operational lists.</Notice>
-      )}
+      <RemovalNotice key={key} />
       <IncidentFilters
         query={query}
         searchText={params.get('q') ?? ''}

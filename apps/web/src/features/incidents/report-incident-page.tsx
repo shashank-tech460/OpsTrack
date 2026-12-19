@@ -1,7 +1,7 @@
 import { incidentCreateBodySchema } from '@opstrack/contracts';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { isUncertainMutation } from '../../api/client';
 import { useSessionClient } from '../../auth/auth-provider';
@@ -24,9 +24,13 @@ export function ReportIncidentPage() {
   const navigate = useNavigate();
   const { search } = useLocation();
   const listSearch = supportedIncidentParams(search).toString();
+  const listPath = incidentListPath(search);
   const catalog = useServiceCatalog();
   const services = catalog.state.status === 'ready' ? catalog.state.data : [];
   const form = useRef<HTMLFormElement>(null);
+  const backLink = useRef<HTMLAnchorElement>(null);
+  const discardDialog = useRef<HTMLDialogElement>(null);
+  const keepEditing = useRef<HTMLButtonElement>(null);
   const submitting = useRef(false);
   const mounted = useRef(false);
   const [values, setValues] = useState<IncidentFieldValues>({
@@ -40,6 +44,22 @@ export function ReportIncidentPage() {
   const [failure, setFailure] = useState<{ error: unknown }>();
   const [pending, setPending] = useState(false);
   const uncertain = failure && isUncertainMutation(failure.error);
+  const dirty = Object.values(values).some((value) => value.trim() !== '');
+
+  function goBack(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    if (submitting.current || dirty) event.preventDefault();
+    if (submitting.current || !dirty) return;
+    discardDialog.current?.showModal();
+    keepEditing.current?.focus();
+  }
+
+  function continueEditing() {
+    discardDialog.current?.close();
+    backLink.current?.focus();
+  }
 
   useEffect(() => {
     mounted.current = true;
@@ -96,7 +116,13 @@ export function ReportIncidentPage() {
         title="Report incident"
         description="Record the affected service, environment, and observed impact."
       >
-        <Link to={incidentListPath(search)} className={buttonClassName('secondary')}>
+        <Link
+          ref={backLink}
+          to={listPath}
+          className={buttonClassName('secondary')}
+          aria-disabled={pending || undefined}
+          onClick={goBack}
+        >
           <ArrowLeft aria-hidden="true" size={16} /> Back to incidents
         </Link>
       </PageHeader>
@@ -155,6 +181,37 @@ export function ReportIncidentPage() {
           </div>
         </form>
       </Card>
+      <dialog
+        ref={discardDialog}
+        aria-labelledby="discard-report-title"
+        aria-describedby="discard-report-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          continueEditing();
+        }}
+        className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6"
+      >
+        <h2 id="discard-report-title" className="text-xl font-semibold tracking-tight">
+          Discard incident report?
+        </h2>
+        <p id="discard-report-description" className="mt-4 text-sm text-muted">
+          Your unsaved report will be lost.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <Button ref={keepEditing} variant="secondary" onClick={continueEditing}>
+            Keep editing
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              discardDialog.current?.close();
+              void navigate(listPath);
+            }}
+          >
+            Discard changes
+          </Button>
+        </div>
+      </dialog>
     </section>
   );
 }

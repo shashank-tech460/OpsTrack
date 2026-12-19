@@ -1,6 +1,8 @@
 import type { Dashboard } from '@opstrack/contracts';
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { Card } from '../../components/ui/card';
+import { Notice } from '../../components/ui/notice';
 
 const ResolutionChart = lazy(() => import('./resolution-chart'));
 const chartDate = new Intl.DateTimeFormat(undefined, {
@@ -9,6 +11,25 @@ const chartDate = new Intl.DateTimeFormat(undefined, {
   timeZone: 'UTC',
 });
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+class ChartErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override render() {
+    if (this.state.failed) {
+      return (
+        <div className="mt-3">
+          <Notice kind="error">Chart unavailable. View daily counts below.</Notice>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export function ResolutionTrend({ dashboard }: { dashboard: Dashboard }) {
   const rows = dashboard.resolvedByDay.map(({ date, count }) => {
@@ -28,11 +49,13 @@ export function ResolutionTrend({ dashboard }: { dashboard: Dashboard }) {
         )}{' '}
         · UTC
       </p>
-      <div aria-hidden="true" className="mt-3 h-44 min-w-0 sm:h-52">
-        <Suspense fallback={<div className="h-full rounded-lg bg-panel" />}>
-          <ResolutionChart data={rows} />
-        </Suspense>
-      </div>
+      <ChartErrorBoundary>
+        <div aria-hidden="true" className="mt-3 h-44 min-w-0 sm:h-52">
+          <Suspense fallback={<div className="h-full rounded-lg bg-panel" />}>
+            <ResolutionChart data={rows} />
+          </Suspense>
+        </div>
+      </ChartErrorBoundary>
       <details className="mt-3 border-t border-line pt-3">
         <summary className="w-fit cursor-pointer rounded-sm text-sm font-semibold text-accent-strong">
           View daily counts

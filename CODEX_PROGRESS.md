@@ -242,6 +242,17 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Added `recharts@3.11.3` and its `react-is@19.2.9` peer using the D-drive npm cache. Install and build succeeded with Node.js 22.17.1 and React 19.2.9. The before-and-after audit reported zero production findings and two pre-existing moderate development-tool findings in the ESLint/minimatch chain. The chart loads in a separate chunk. [Recharts release](https://github.com/recharts/recharts/releases/tag/v3.11.3)
 - Verified checklist items A04, A06, A09, and A11. The checklist has **20 verified and 8 pending**. This was regular Codex CLI work. The verified Code0 activity count stays at **3**. The local commit subject is `feat: implement operational dashboard and analytics`.
 
+### Phase 09B — Independent review verification and defect correction
+
+**Outcome — PASS.** From clean baseline `b980ae7`, Edge reproduced the three Code0 Activity 04 defect paths. A blocked chart chunk removed dashboard content, a successful removal stored the title in browser history state, and explicit Back navigation left a dirty report without confirmation.
+
+- Scoped a React error boundary to the chart. Metrics, the exact daily counts table, recent reports, and navigation remain available when the chart chunk fails. The summary label derives its window length from the shared contract.
+- Changed the removal notice to a generic message consumed from memory. Verified the original list filters, no additional history entries, no notice replay after reload or Back and Forward, and continued soft-removal exclusion.
+- Added a native discard confirmation for the report’s explicit Back action. Verified keyboard use, focus restoration with Escape and Keep editing, preservation of all fields, confirmed return to the filtered list, immediate pristine-form exit, and pending and uncertain-write safeguards. Browser reload and other departures can still clear the draft.
+- The compiled production smoke passed **1 of 1** in Microsoft Edge 159.0.4402.55. A loopback TLS proxy overwrote forwarding headers and used a temporary Edge trust policy restricted to loopback. The browser verified enforced CSP and HSTS, the Secure host-only authentication cookie, sign-in and authenticated reload, a rendered nonzero chart bar, keyboard access to exact daily counts, and visible focus. Initial runs caught Zod’s blocked code-generation probe. Starting browser validation in interpreter mode before schema initialization eliminated it. The final smoke reported zero CSP violations. [Edge certificate policy](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/cacertificateswithconstraints)
+- The final focused Edge run passed **7 of 7**. The complete Edge regression ran once after corrections and passed **41 of 41** across eight files. TypeScript, ESLint, Prettier, production build, and Git whitespace checks passed. The build emitted the two existing Rollup warnings about Zod annotations. The backend baseline remains **85 of 85** from Phase 08. This phase changed browser behavior and added a browser-only contracts entry point, with zero new dependencies. The temporary proxy, trust policy, MongoDB instance, synthetic databases, and phase test artifacts were cleaned up.
+- Checklist progress is **20 verified, 8 pending**. Regular Codex CLI independently verified Code0 Activity 04 and made the changes and tests. Four qualifying Code0 activities are now verified. [Activity 04 evidence](docs/CODE0_USAGE.md#activity-04--read-only-frontend-and-production-readiness-review)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -258,6 +269,7 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 07C — Incident detail and lifecycle workflows | Completed · PASS | Verified detail, editing, assignment, lifecycle, conditional writes, timeline, and admin removal in 31 browser tests. |
 | 08 — Dashboard and analytics | Completed · PASS | Signed-in analytics endpoint and responsive dashboard. Passed 85 backend and 37 browser tests. |
 | 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
+| 09B — Independent review verification and defect correction | Completed · PASS | Verified Code0 Activity 04, corrected three frontend defects, and passed the full Edge regression and a separate production HTTPS smoke. |
 | 10 — Comprehensive QA and CI | Pending | Run the full acceptance suite and verify CI. |
 | 11 — Final documentation and visual polish | Pending | Complete README, demo evidence, and final UI review. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
@@ -272,8 +284,8 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Code0 activity tracking
 
-**Verified qualifying activities** — 3 of the required 3–5. Activity 01 covers architecture planning. Activity 02 covers the core API plan and partial service contract. Activity 03 covers a read-only frontend workflow review. The evidence distinguishes Code0's contributions from regular Codex CLI implementation and verification. [Activity records](docs/CODE0_USAGE.md)
+**Verified qualifying activities** — 4 of the required 3–5. Activity 01 covers architecture planning. Activity 02 covers the core API plan and partial service contract. Activity 03 covers a read-only frontend workflow review. Activity 04 covers a read-only frontend and production readiness review. The evidence distinguishes Code0's contributions from regular Codex CLI implementation and verification. [Activity records](docs/CODE0_USAGE.md)
 
-## Next recommended phase
+## Remaining assessment gates
 
-Phase 09 covers the completed application's security and code quality review.
+Comprehensive QA, CI, clean-checkout verification, and submission remain pending.

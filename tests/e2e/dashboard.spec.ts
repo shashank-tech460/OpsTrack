@@ -1,4 +1,4 @@
-import { apiSuccessSchema, incidentDetailSchema } from '@opstrack/contracts';
+import { apiSuccessSchema, dashboardWindowDays, incidentDetailSchema } from '@opstrack/contracts';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 import { seedIncident, seedService, signIn, signInApi } from './workflow-helpers.js';
@@ -92,6 +92,56 @@ test('displays persisted metrics and recent incidents with detail navigation on 
   await recent.getByRole('link', { name: report.incident.title }).press('Enter');
   await expect(page).toHaveURL(`/incidents/${report.incident.id}?sort=created_desc`);
   await expect(page.getByRole('heading', { name: report.incident.title })).toBeFocused();
+});
+
+test('contains a blocked chart chunk while preserving metrics, exact counts and navigation', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Chart failure service');
+  const { incident, etag } = await seedIncident(request, headers, {
+    serviceId: service.id,
+    title: 'Chart failure fixture',
+  });
+  const resolved = await request.post(`/api/v1/incidents/${incident.id}/transitions`, {
+    headers: { ...headers, 'If-Match': etag },
+    data: { to: 'resolved', notes: 'Resolved for the chart failure check.' },
+  });
+  expect(resolved.status()).toBe(200);
+  const { resolvedAt } = apiSuccessSchema(incidentDetailSchema).parse(await resolved.json()).data;
+  expect(resolvedAt).toBeTruthy();
+
+  const chunk = /\/assets\/resolution-chart-[\w-]+\.js$/;
+  await page.route(chunk, (route) => route.abort('failed'));
+  await page.goto('/dashboard');
+  const blocked = page.waitForEvent('requestfailed', (sent) => chunk.test(sent.url()));
+  await signIn(page, opsTrack.member);
+  expect((await blocked).resourceType()).toBe('script');
+
+  const trend = page.getByRole('region', { name: 'Resolutions by day' });
+  await expect(trend.getByRole('alert')).toHaveText('Chart unavailable. View daily counts below.');
+  await expect(metric(page, 'Active incidents')).toHaveText('0');
+  await expect(metric(page, 'Resolved in window')).toHaveText('1');
+  await expect(page.getByRole('region', { name: 'Recent incidents' })).toContainText(
+    incident.title,
+  );
+  await trend.getByText('View daily counts', { exact: true }).press('Enter');
+  const table = trend.getByRole('table', { name: 'Daily resolution counts (UTC)' });
+  await expect(table.getByRole('row')).toHaveCount(dashboardWindowDays + 1);
+  await expect(
+    table
+      .getByRole('row')
+      .filter({ has: page.locator(`time[datetime="${resolvedAt?.slice(0, 10)}"]`) })
+      .getByRole('cell'),
+  ).toHaveText('1');
+  await expect(table.getByRole('cell', { name: '0', exact: true })).toHaveCount(
+    dashboardWindowDays - 1,
+  );
+  await page.getByRole('link', { name: 'Incidents', exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Incidents' })).toBeFocused();
+  await expect(page.getByRole('link', { name: incident.title })).toBeVisible();
 });
 
 test('shows zero counts, no available mean, and a report action in an empty workspace', async ({

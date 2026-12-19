@@ -27,15 +27,17 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## Browser workflows — Playwright
 
-Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the production route initialization for Express authentication, services, and incidents from one loopback origin. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
+Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle through the real Express routers in test mode on loopback HTTP. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
 
 The browser suites cover the following incident workflows.
 
 1. Report an incident, open its detail from creation or the incident list, and edit the permitted fields. Reload to verify persistence and return to the original list filters and page.
 2. Claim and release an incident as a member, verify a second member cannot release it, and verify an admin can release it. Investigate, resolve with notes, reopen, resolve again, and close. Reload to verify the prior resolution, persisted timeline, and terminal-state controls.
 3. Save from two contexts to verify stale-version rejection, draft preservation, explicit review of the authoritative version, and no automatic replay. Cover a lost success response, failed reconciliation read, concurrent removal, stale admin removal, and session expiry during a mutation.
-4. Verify admin confirmation and removal from detail and operational lists. Verify keyboard focus, accessible form errors, dialog cancellation, and no horizontal overflow at a 390px viewport.
-5. Review persisted dashboard totals, daily counts, and recent links. Verify empty data, independent retry, refresh after an incident changes, superseded reads, and expiry. Verify chart sizing at desktop and 390px and keyboard access to daily counts.
+4. Verify admin confirmation and removal from detail and operational lists, including one-time success feedback across reload and history traversal. Verify keyboard focus, accessible form errors, keeping or discarding a report draft, and no horizontal overflow at a 390px viewport.
+5. Review persisted dashboard totals, daily counts, and recent links. Verify empty data, independent retry, refresh after an incident changes, superseded reads, and expiry. Verify chart sizing at desktop and 390px and keyboard access to daily counts, including when the actual chart chunk is blocked.
+
+Verify production CSP and secure cookie behavior separately with the compiled server in production mode behind an HTTPS proxy that overwrites forwarding headers. Use installed Edge, synthetic accounts, and isolated MongoDB. Check sign-in, navigation, authenticated reload, chart rendering, exact daily counts, keyboard focus, and browser CSP violations. [Phase 09B verification](../CODEX_PROGRESS.md#phase-09b--independent-review-verification-and-defect-correction)
 
 The complete clean-checkout flow remains a final acceptance gate.
 

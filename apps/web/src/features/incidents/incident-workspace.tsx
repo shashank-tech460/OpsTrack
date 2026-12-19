@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import type { RefObject } from 'react';
+import { useNavigate, useOutletContext } from 'react-router';
 import { useAuth } from '../../auth/auth-provider';
 import { PageHeader } from '../../components/page-header';
 import { ReadError } from '../../components/ui/api-error';
@@ -28,6 +29,7 @@ export function IncidentWorkspace({
   reported: boolean;
 }) {
   const navigate = useNavigate();
+  const removalNotice = useOutletContext<RefObject<boolean>>();
   const { state: auth } = useAuth();
   const catalog = useServiceCatalog();
   const change = useIncidentMutation(initial);
@@ -66,7 +68,8 @@ export function IncidentWorkspace({
     if (!outcome) return;
     if (outcome.status === 'failed') return { error: outcome.error };
     if (!outcome.saved) {
-      void navigate(listPath, { replace: true, state: { removed: incident.title } });
+      removalNotice.current = true;
+      void navigate(listPath, { replace: true });
     } else if (action !== 'remove') {
       setSuccess(actionSuccess[action]);
       setDialog(undefined);

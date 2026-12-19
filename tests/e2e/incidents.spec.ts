@@ -11,6 +11,73 @@ async function fillReport(page: Page, service: string, title: string) {
   await page.getByLabel('Description').fill('Requests are timing out in the staging gateway.');
 }
 
+test('confirms dirty report Back navigation by keyboard and preserves all fields when editing continues', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Draft service');
+  const listPath = `/incidents?status=open&environment=staging&serviceId=${service.id}`;
+  const reportPath = listPath.replace('/incidents?', '/incidents/new?');
+  await page.goto(listPath);
+  await signIn(page, opsTrack.member);
+  await page.getByRole('link', { name: 'Report incident', exact: true }).first().click();
+  await expect(page).toHaveURL(reportPath);
+  const title = 'Incomplete staging report';
+  await fillReport(page, service.id, title);
+  const back = page.getByRole('link', { name: 'Back to incidents' });
+  const dialog = page.getByRole('dialog', { name: 'Discard incident report?' });
+  const keep = dialog.getByRole('button', { name: 'Keep editing' });
+  await back.press('Enter');
+  await expect(keep).toBeFocused();
+  await expect(keep).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(back).toBeFocused();
+  await expect(page).toHaveURL(reportPath);
+  await expect(page.getByLabel('Incident title')).toHaveValue(title);
+  await expect(page.getByLabel('Affected service')).toHaveValue(service.id);
+  await expect(page.getByLabel('Environment')).toHaveValue('staging');
+  await expect(page.getByLabel('Severity')).toHaveValue('SEV2');
+  await expect(page.getByLabel('Description')).toHaveValue(
+    'Requests are timing out in the staging gateway.',
+  );
+
+  await page.keyboard.press('Enter');
+  await expect(keep).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(keep).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Discard changes' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(listPath);
+  await expect(page.getByRole('heading', { name: 'Incidents' })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByLabel('Incident title')).toHaveValue('');
+});
+
+test('pristine and cleared report forms return to the filtered list immediately', async ({
+  page,
+  opsTrack,
+}) => {
+  const listPath = '/incidents?status=open';
+  await page.goto('/incidents/new?status=open');
+  await signIn(page, opsTrack.member);
+  await page.getByRole('link', { name: 'Back to incidents' }).press('Enter');
+  await expect(page).toHaveURL(listPath);
+  await page.goBack();
+  const title = page.getByLabel('Incident title');
+  await title.fill('A draft');
+  await title.fill('   ');
+  await page.getByRole('link', { name: 'Back to incidents' }).press('Enter');
+  await expect(page).toHaveURL(listPath);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('validates a report, preserves fields on server rejection and saves once under repeated clicks', async ({
   page,
   request,
@@ -83,6 +150,9 @@ test('validates a report, preserves fields on server rejection and saves once un
   try {
     await submit.dblclick();
     await expect(page.getByRole('button', { name: 'Reporting…' })).toBeDisabled();
+    await page.getByRole('link', { name: 'Back to incidents' }).press('Enter');
+    await expect(page).toHaveURL('/incidents/new');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   } finally {
     continueWrite();
   }
@@ -129,6 +199,11 @@ test('keeps the draft and blocks automatic resubmission after a committed respon
   ).toHaveAttribute('target', '_blank');
   await expect(page.getByLabel('Incident title')).toHaveValue(title);
   await expect(page.getByLabel('Affected service')).toHaveValue(service.id);
+  await page.getByRole('link', { name: 'Back to incidents' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Submit incident' })).toBeDisabled();
+  await expect(page.getByLabel('Incident title')).toHaveValue(title);
   const persisted = await page.request.get('/api/v1/incidents');
   const result = apiPageSchema(incidentSummarySchema).parse(await persisted.json());
   expect(result.meta.total).toBe(1);

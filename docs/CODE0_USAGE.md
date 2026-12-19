@@ -81,8 +81,22 @@ The implementation and browser verification are part of Phase 07C. The qualifyin
 
 **Outcome: verified as a qualifying read-only design review.**
 
-## Activities 04 and 05 — Optional, pending
+## Activity 04 — Read-only frontend and production readiness review
 
-Use these slots only for qualifying development tasks that actually occur.
+The candidate supplied Code0’s review summary and reported **2 minutes 57 seconds**, **204k tokens**, and **30 tools**. Code0 performed a read-only review with zero file changes and zero test executions. The review reported one Medium defect, two Low defects, one production verification gap, one optional maintainability improvement, and zero Critical or High findings in the inspected paths.
 
-**Count** — 3 verified qualifying activities toward the required 3–5.
+| Code0 finding | Independent verification and disposition |
+| --- | --- |
+| Medium — The lazy dashboard chart has Suspense without an error boundary. | Confirmed. Blocking the built chart chunk on `b980ae7` removed the dashboard from the rendered view. A chart-only React boundary now provides an accessible fallback and preserves metrics, the exact daily counts table, recent incidents, and navigation. A rejected lazy import is cached for the current document, so the fallback directs users to the table. |
+| Low — Incident removal persists a title-bearing notice that can replay. | Confirmed. Baseline Edge history state contained the removed title and the list read the persisted notice on arrival. The corrected flow carries a generic success signal in memory and consumes it upon arrival at the filtered list. Edge verified zero extra history entries, a single notice, absence after reload and history traversal, and continued exclusion of the removed incident. |
+| Low — The report form’s explicit Back action discards drafts immediately. | Confirmed. The baseline link left a dirty report without confirmation. The native confirmation keeps all fields and returns focus with Keep editing or Escape, and confirmed discard returns to the original filtered list. Edge also verified immediate exit for pristine or cleared forms, Back protection during submission, and preservation of the uncertain-write resubmission guard. Reload and other navigation paths can still clear the draft. |
+| Production verification gap — Test-mode Playwright omits the production CSP. | Confirmed from the fixture and Express settings. Phase 09B exercised the compiled server in production mode through an isolated loopback HTTPS proxy. The first checks found a blocked Zod code-generation probe while the app remained functional. Regular Codex CLI configured the browser to use Zod’s interpreter before schema creation. |
+| Optional — The dashboard summary hardcodes the window length. | Confirmed and adopted. The label now uses the existing `dashboardWindowDays` constant. |
+
+Regular Codex CLI reproduced the three defects in Edge on the baseline, implemented the corrections, and added or expanded the browser coverage. The supplied review summary and candidate-reported metrics are the Code0 activity evidence. [Phase 09B verification results](../CODEX_PROGRESS.md#phase-09b--independent-review-verification-and-defect-correction)
+
+The focused Edge run passed **7 of 7**, and the complete Edge regression passed **41 of 41**. The production smoke passed **1 of 1** in Edge 159.0.4402.55 with production CSP and HSTS, normal TLS verification, and the `Secure`, `HttpOnly`, `SameSite=Lax` host-only session cookie. It verified sign-in, authenticated reload and navigation, a nonzero chart bar, exact daily counts, visible keyboard focus, and zero CSP violations. The standard Playwright suite still uses test mode. The TLS proxy represents the documented single-hop deployment on loopback.
+
+**Outcome — independently verified as a qualifying read-only review.** Four qualifying activities are verified toward the required three to five.
+
+## Activity 05 — Optional, pending

@@ -58,12 +58,15 @@ An incident records the affected environment as `production`, `staging`, or `dev
 - `components/ui/` defines the Tailwind primitives for buttons, labeled native fields, cards, badges, notices, and empty states. Mobile navigation, service editing, and incident dialogs use native modals. `features/` holds health, service management, incident browsing, reporting and detail, and the dashboard.
 - The shared catalog reader resolves service names by ID. Reads stay local to each screen and cancel superseded requests. Incident list and detail links preserve supported filters, sort, and page through URL parameters. Only valid incident detail IDs join the sign-in return-path allowlist.
 - Incident actions reflect the signed-in role, ownership, and lifecycle matrix. The detail screen blocks repeat writes while a request is pending. `412` and unconfirmed outcomes require a read of authoritative state and an explicit review before the user can submit again. Edit drafts keep only locally changed fields, and the review shows their latest server values alongside the draft. The client never replays an incident write automatically. `404` switches the detail to an unavailable state.
+- Successful removal replaces the detail entry with its filtered list destination. The list consumes a generic success notice from memory on arrival, so browser history carries no notification or incident title.
+- On the report screen, **Back to incidents** opens a native discard dialog when any field has a meaningful value. Keep editing and Escape restore focus to the Back link and preserve the draft. Confirmed discard and pristine forms return to the filtered list. The explicit Back action is unavailable while submission is pending. An uncertain result still requires checking the list before resubmission.
+- Browser startup configures the shared Zod validator to interpret schemas directly, avoiding the runtime code-generation probe under production CSP. [Zod CSP guidance](https://zod.dev/compile#content-security-policy)
 
 ## Dashboard
 
 - The dashboard router mounts with the core API routes and reuses the authenticated read guards. It passes a request timestamp to the metrics module and returns the shared Dashboard response through the standard envelope.
 - Two parallel MongoDB aggregations filter by visible status and resolution date using fields covered by the existing incident indexes. Aggregations return up to four severity totals and seven UTC day totals with summed resolution durations. The API computes the weighted mean from those durations and fills missing dates with zero. [Metric rules](DATA_MODEL.md#dashboard-metric-rules)
-- The dashboard validates metrics and the bounded recent list with the existing session client. Each read can be retried independently. Refresh supersedes earlier reads. Recharts loads with the resolution chart, and a native disclosure provides a keyboard-accessible table with the exact daily counts.
+- The dashboard validates metrics and the bounded recent list with the existing session client. Each read can be retried independently. Refresh supersedes earlier reads. Recharts loads with the resolution chart. A local error boundary keeps chart failures inside that visual and directs users to the keyboard-accessible table of exact daily counts.
 
 ## Known limitations
 
@@ -72,7 +75,7 @@ An incident records the affected environment as `production`, `staging`, or `dev
 | Single API process and standalone MongoDB | A database outage makes the application unavailable. Login rate-limit counters reset with the API process. |
 | Title-prefix search and offset pagination | A search starts at the beginning of the title. Concurrent edits can shift records between pages. |
 | Timeline retains 100 events | Older changes fall out of the detail view. The most recent previous resolution remains available separately. |
-| Drafts live in the open incident form | Refreshing incident data through conflict recovery preserves draft fields. Reloading, leaving the route, or signing in again after expiry clears the open form. |
+| Drafts live in the open incident form | Refreshing incident data through conflict recovery preserves draft fields. A report draft has discard confirmation on its explicit **Back to incidents** action. Reload, browser Back or Forward away from the form, workspace navigation, and session expiry can clear the draft without a confirmation. |
 | Soft deletion with no restore interface | An admin removal hides a record from the application. The underlying record still occupies database storage. |
 | Dashboard uses current incident data and separate reads | Reopening or deleting an incident can change past dates. A concurrent mutation can affect one dashboard read before another. |
 

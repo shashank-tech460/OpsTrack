@@ -1,4 +1,4 @@
-import { incidentSeveritySchema } from '@opstrack/contracts';
+import { dashboardWindowDays, incidentSeveritySchema } from '@opstrack/contracts';
 import type { Dashboard } from '@opstrack/contracts';
 import { CircleCheck, Clock, Siren } from 'lucide-react';
 import { SeverityBadge } from '../../components/ui/badge';
@@ -21,7 +21,7 @@ export function DashboardSummary({ dashboard }: { dashboard: Dashboard }) {
     {
       label: 'Resolved in window',
       value: resolvedCount.toLocaleString(),
-      detail: 'Resolved and closed · 7 UTC dates',
+      detail: `Resolved and closed · ${dashboardWindowDays} UTC dates`,
       icon: CircleCheck,
     },
     {
