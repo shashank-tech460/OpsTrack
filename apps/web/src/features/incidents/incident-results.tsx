@@ -7,12 +7,26 @@ import { SeverityBadge, StatusBadge } from '../../components/ui/badge';
 import { Button, buttonClassName } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { DateTime } from '../../components/ui/date-time';
+import { incidentDetailPath } from '../../routes/paths';
 import { incidentLabel } from './incident-query';
 
-function IncidentIdentity({ incident, service }: { incident: IncidentSummary; service: string }) {
+function IncidentIdentity({
+  incident,
+  service,
+  detailSearch,
+}: {
+  incident: IncidentSummary;
+  service: string;
+  detailSearch: string;
+}) {
   return (
     <>
-      <span className="block wrap-anywhere font-semibold text-ink">{incident.title}</span>
+      <Link
+        to={{ pathname: incidentDetailPath(incident.id), search: detailSearch }}
+        className="w-fit wrap-anywhere rounded-sm font-semibold text-accent-strong underline-offset-4 hover:underline"
+      >
+        {incident.title}
+      </Link>
       <span className="mt-1 block wrap-anywhere text-sm font-normal text-muted">{service}</span>
     </>
   );
@@ -22,10 +36,12 @@ export function IncidentResults({
   incidents,
   serviceNames,
   loadingCatalog,
+  detailSearch,
 }: {
   incidents: readonly IncidentSummary[];
   serviceNames: ReadonlyMap<string, string>;
   loadingCatalog: boolean;
+  detailSearch: string;
 }) {
   const serviceFallback = loadingCatalog ? 'Loading service…' : 'Service unavailable';
   return (
@@ -61,6 +77,7 @@ export function IncidentResults({
                 <IncidentIdentity
                   incident={incident}
                   service={serviceNames.get(incident.serviceId) ?? serviceFallback}
+                  detailSearch={detailSearch}
                 />
               </th>
               <td className="px-2 py-3">
@@ -88,6 +105,7 @@ export function IncidentResults({
             <IncidentIdentity
               incident={incident}
               service={serviceNames.get(incident.serviceId) ?? serviceFallback}
+              detailSearch={detailSearch}
             />
             <div className="mt-3 flex flex-wrap gap-2">
               <SeverityBadge severity={incident.severity} />

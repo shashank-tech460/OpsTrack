@@ -1,4 +1,5 @@
 import { incidentListQuerySchema } from '@opstrack/contracts';
+import { paths } from '../../routes/paths';
 
 export type IncidentFilter = Exclude<keyof typeof incidentListQuerySchema.shape, 'page' | 'limit'>;
 
@@ -20,6 +21,11 @@ export const sortLabels = {
   created_desc: 'Newest reported',
   created_asc: 'Oldest reported',
 };
+
+export function incidentListPath(search: string) {
+  const query = supportedIncidentParams(search).toString();
+  return query ? `${paths.incidents}?${query}` : paths.incidents;
+}
 
 export function incidentLabel(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);

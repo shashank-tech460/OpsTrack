@@ -4,6 +4,7 @@ const variants = {
   primary: 'border-transparent bg-accent-strong text-white hover:bg-accent-hover',
   secondary: 'border-control bg-surface text-ink hover:bg-panel',
   ghost: 'border-transparent text-muted hover:bg-panel hover:text-ink',
+  danger: 'border-transparent bg-negative text-white hover:bg-negative/90',
 };
 
 export function buttonClassName(variant: keyof typeof variants = 'primary', className = '') {

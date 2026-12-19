@@ -4,7 +4,12 @@ OpsTrack is a single-team cloud incident tracker for operations teams. It gives 
 
 ## Current status
 
-OpsTrack includes a React sign-in flow and responsive member/admin workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Operators provision accounts locally. Administrators create and rename services. Signed-in users can report incidents and browse them with title-prefix search, filters, and pagination. Incident detail, lifecycle controls, and dashboard analytics are planned.
+OpsTrack includes a responsive React workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Dashboard analytics are planned.
+
+- Operators provision accounts locally. Admins create and rename services. Signed-in users can find incidents with title-prefix search, filters, and pagination.
+- Reporting opens the saved incident. Responders can edit allowed fields, claim an unassigned incident, release their own assignment, and investigate, resolve, reopen, or close it as its current status permits. Resolution requires notes.
+- Incident details show ownership, UTC timestamps, the latest previous resolution, and up to 100 persisted activity events. Admins can release another user's assignment and remove an incident from operational views.
+- When another responder changes an incident or a write's result cannot be confirmed, refresh the detail and review the current values before submitting again. Open edit and resolution drafts survive that refresh.
 
 | Layer                   | Stack                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |

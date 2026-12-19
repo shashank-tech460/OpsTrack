@@ -8,7 +8,12 @@ import { isDatabaseReady } from '../../apps/api/src/database.js';
 import { openTestDatabase } from '../../apps/api/test/test-database.js';
 
 type Account = { email: string; password: string; displayName: string };
-export type TestServerInfo = { origin: string; member: Account; admin: Account };
+export type TestServerInfo = {
+  origin: string;
+  member: Account;
+  secondMember: Account;
+  admin: Account;
+};
 
 async function run() {
   if (!process.send) throw new Error('Start the isolated API with the browser test fixture.');
@@ -38,7 +43,13 @@ async function run() {
       displayName: 'Browser Admin',
       password: randomBytes(18).toString('base64url'),
     };
+    const secondMember = {
+      email: 'browser.second-member@example.test',
+      displayName: 'Second Browser Member',
+      password: randomBytes(18).toString('base64url'),
+    };
     await provisionAccount(users, { ...member, role: 'member' });
+    await provisionAccount(users, { ...secondMember, role: 'member' });
     await provisionAccount(users, { ...admin, role: 'admin' });
     const db = database.connection.db;
     if (!db) throw new Error('Missing isolated browser test database.');
@@ -54,7 +65,7 @@ async function run() {
       }),
     );
     if (!process.connected) return;
-    process.send({ origin, member, admin } satisfies TestServerInfo);
+    process.send({ origin, member, secondMember, admin } satisfies TestServerInfo);
     for await (const [command] of commands) {
       if (command !== 'expire') throw new Error('Unexpected browser test command.');
       const result = await db

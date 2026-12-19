@@ -86,12 +86,14 @@ test('validates a report, preserves fields on server rejection and saves once un
   } finally {
     continueWrite();
   }
-  await expect(page).toHaveURL('/incidents?sort=created_desc');
-  await expect(page.getByRole('status').filter({ hasText: 'Reported incident' })).toContainText(
-    title,
-  );
+  await expect(page).toHaveURL(/\/incidents\/[a-f0-9]{24}\?sort=created_desc$/);
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Incident reported.' })).toBeVisible();
   expect(posts).toBe(1);
   await page.reload();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to incidents' }).click();
+  await expect(page).toHaveURL('/incidents?sort=created_desc');
   const row = page.getByRole('row', { name: new RegExp(title) });
   await expect(row).toContainText('Staging ingress');
   await expect(row).toContainText('Staging');
@@ -158,6 +160,10 @@ test('a member can read the catalog and report at 390px while Services remains a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await fillReport(page, service.id, 'Public API intermittent failures');
   await page.getByRole('button', { name: 'Submit incident' }).press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Public API intermittent failures' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Back to incidents' }).click();
   const cards = page.getByRole('list', { name: 'Incidents', exact: true });
   await expect(cards.getByRole('listitem')).toContainText('Public API intermittent failures');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

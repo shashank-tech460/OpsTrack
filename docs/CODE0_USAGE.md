@@ -66,6 +66,19 @@ The candidate supplied a summary of the Code0 review for Phase 07B. The reported
 
 Regular Codex CLI implemented and tested the workflows. Nine targeted Edge tests passed, then the complete browser suite passed **21 of 21**. Tests exercised the real routers with isolated databases and verified the review findings about pagination, routing, stale reads, and uncertain writes. The supplied summary and candidate-reported metrics are the activity record. [Phase 07B results](../CODEX_PROGRESS.md#phase-07b--service-catalog-incident-browsing-and-reporting)
 
+### Phase 07C adoption and verification
+
+Regular Codex CLI extended the same recommendations to the incident detail and lifecycle UI. The lifecycle and ownership rules came from the finalized API contract and data model.
+
+| Activity 03 recommendation | Phase 07C implementation and evidence |
+| --- | --- |
+| Keep ETags in the incident API module. | Detail responses validate the strong incident tag. Edits, assignment changes, transitions, and removal send the last server tag verbatim. The stale edit and stale removal tests verify `412`, the original tag, and the refreshed tag on explicit resubmission. |
+| Keep request and draft state local and avoid automatic mutation retries. | A stale edit keeps the losing draft, refreshes untouched fields, and shows current server values for edited fields. A lost committed response requires the same review and produces one timeline event. A concurrent removal switches to the unavailable view. |
+| Reuse native controls and shared primitives. | The detail screen exposes only the actions supported by the current status, ownership, and signed-in role. Lifecycle and ownership tests verify resolution notes, reopening, terminal controls, and persisted history. Mobile tests verify associated errors and keyboard focus in native dialogs. |
+| Preserve safe link destinations and use real routers in the browser fixture. | Valid detail links preserve supported list query parameters and restore after sign-in. The Edge tests use the existing Express routers with separate MongoDB namespaces and a second synthetic member to verify ownership restrictions. |
+
+The implementation and browser verification are part of Phase 07C. The qualifying activity count remains three. [Phase 07C results](../CODEX_PROGRESS.md#phase-07c--incident-detail-and-lifecycle-management)
+
 **Outcome: verified as a qualifying read-only design review.**
 
 ## Activities 04 and 05 — Optional, pending

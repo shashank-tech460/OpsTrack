@@ -219,6 +219,18 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build retained the two existing Zod annotation warnings. Phase 05B supplies the **80 of 80** backend regression baseline. Phase 07B changed no backend implementation or dependencies.
 - Independently verified Code0 Activity 03 as the read-only frontend review. Regular Codex CLI implemented the scope and ran verification. A15 is verified and brings the checklist to **13 verified and 15 pending**. The local commit subject is `feat: implement service catalog and incident reporting`. [Activity 03 evidence](docs/CODE0_USAGE.md#activity-03--read-only-frontend-workflow-review)
 
+### Phase 07C — Incident detail and lifecycle management
+
+**Outcome: PASS.** From baseline `e5f6516`, completed the incident detail route, editable fields, self-claim and authorized release, investigation, resolution, reopening, closure, and admin soft removal. Reports open the saved incident, and detail links carry supported list filters, sort, and pagination back to browsing. The detail uses the service catalog for current names and displays persisted activity, UTC timestamps, and both current and latest previous resolutions.
+
+- Closed incidents reject edit, assignment, and lifecycle changes. Admins can still remove a closed incident. The UI derives available actions from status, ownership, and the signed-in role. The API retains authorization authority.
+- The incident API module validates strong ETags and supplies `If-Match` for every existing-incident mutation. A stale version or an unconfirmed result prevents another write until an authoritative read succeeds and the user reviews it. Edit drafts retain locally changed fields and display the current server values for review. The client handles `404`, failed refreshes, expired sessions, repeated clicks, and superseded reads.
+- Installed Edge passed **17 of 17 targeted tests in four files**, including **10 new Phase 07C tests**. The suite used the existing routers and isolated MongoDB databases. Desktop and 390px checks covered navigation, dialog Escape and focus restoration, field errors, and no horizontal overflow. An earlier focused run exposed a dirty-dialog Escape issue and two test assertions that needed correction. The corrected run passed all 17 tests.
+- The complete Edge regression ran once after focused corrections and passed **31 of 31 tests in seven files**. A separate Edge walkthrough passed **1 of 1**, reporting, claiming, investigating, resolving, and reloading the same synthetic production incident.
+- Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The build retained the two existing Rollup warnings about Zod annotation comments. No dependencies or backend implementation changed. Phase 05B remains the source of the **80 of 80** backend regression baseline.
+- Extended Code0 Activity 03 evidence for local request and draft state, native controls, verified conditional writes, and recovery without automatic replay. The verified Code0 count remains **3**. [Activity 03 evidence](docs/CODE0_USAGE.md#phase-07c-adoption-and-verification)
+- Verified checklist items A02, A05, and A21. The checklist has **16 verified and 12 pending**. The local commit subject is `feat: complete incident lifecycle management UI`.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -232,7 +244,7 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 05B — Independent backend verification | Completed · PASS | Corrected three input and error-handling defects, verified Activity 02, and passed backend gates. |
 | 06 — Frontend foundation and authentication | Completed · PASS | Implemented sign-in, role-aware navigation, shared UI, and the typed API client. Passed 12 browser tests. |
 | 07B — Service catalog, incident browsing, and reporting | Completed · PASS | Verified the catalog, incident list, reporting, and Code0 Activity 03. |
-| 07C — Incident detail and lifecycle workflows | Pending | Build incident detail, edit, assignment, and lifecycle controls. |
+| 07C — Incident detail and lifecycle workflows | Completed · PASS | Verified detail, editing, assignment, lifecycle, conditional writes, timeline, and admin removal in 31 browser tests. |
 | 08 — Dashboard and analytics | Pending | Implement and verify the dashboard API and frontend. |
 | 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
 | 10 — Comprehensive QA and CI | Pending | Run the full acceptance suite and verify CI. |
@@ -241,7 +253,7 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Known blockers and risks
 
-- Incident detail and lifecycle UI, dashboard data, full workflow QA, and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form. Offset pagination can shift as other users change records.
+- Dashboard data, full application QA, and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form and survive incident conflict refreshes. The timeline retains the latest 100 events. Offset pagination can shift as other users change records.
 - Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
@@ -253,4 +265,4 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Next recommended phase
 
-Phase 07C covers incident detail, editing, assignment, lifecycle transitions, and conditional-write conflict handling.
+Phase 08 covers dashboard analytics.

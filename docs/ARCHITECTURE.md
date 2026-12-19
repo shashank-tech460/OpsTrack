@@ -54,9 +54,10 @@ An incident records the affected environment as `production`, `staging`, or `dev
 
 - `routes/` defines canonical paths and allowlisted post-login destinations. The root opens the protected workspace. `layouts/` provides the public sign-in and status frame and the authenticated workspace shell. The existing health screen is public at `/status`.
 - `auth/` owns session restoration, login/logout, route guards, and the current user through React context. The browser holds the HTTP-only session cookie. The frontend keeps the CSRF token only in memory, rechecks the session when the document becomes visible, and clears the session on an authenticated `AUTH_REQUIRED` response or when its fixed lifetime elapses. A session-check outage has an explicit retry. The API enforces roles independently of navigation.
-- `api/` owns same-origin JSON requests, shared schema validation, scoped CSRF headers, error codes and request IDs, caller cancellation, and request timeouts. Incident list reads validate the complete `data` and `meta` envelope. Incident creation checks the returned strong ETag in the incident API module.
-- `components/ui/` defines the Tailwind primitives for buttons, labeled native fields, cards, badges, notices, and empty states. Mobile navigation and service editing use native dialogs. `features/` holds the health screen, service management, incident browsing and reporting, and the Dashboard placeholder.
-- The service catalog reader is shared by management, incident filters, and reporting. Reads stay local to each screen and cancel superseded requests. The incident list encodes applied filters, sort, and page in the URL. Forms keep drafts locally and require an explicit decision before retrying an incident write with an unconfirmed outcome.
+- `api/` owns same-origin JSON requests, shared schema validation, scoped CSRF headers, error codes and request IDs, caller cancellation, and request timeouts. Incident list reads validate the complete `data` and `meta` envelope. The incident API module validates strong ETags on detail responses and sends the last server tag verbatim as `If-Match` for edit, assignment, transition, and removal requests.
+- `components/ui/` defines the Tailwind primitives for buttons, labeled native fields, cards, badges, notices, and empty states. Mobile navigation, service editing, and incident dialogs use native modals. `features/` holds health, service management, incident browsing, reporting and detail, and the Dashboard placeholder.
+- The shared catalog reader resolves service names by ID. Reads stay local to each screen and cancel superseded requests. Incident list and detail links preserve supported filters, sort, and page through URL parameters. Only valid incident detail IDs join the sign-in return-path allowlist.
+- Incident actions reflect the signed-in role, ownership, and lifecycle matrix. The detail screen blocks repeat writes while a request is pending. `412` and unconfirmed outcomes require a read of authoritative state and an explicit review before the user can submit again. Edit drafts keep only locally changed fields, and the review shows their latest server values alongside the draft. The client never replays an incident write automatically. `404` switches the detail to an unavailable state.
 
 ## Known limitations
 
@@ -65,6 +66,7 @@ An incident records the affected environment as `production`, `staging`, or `dev
 | Single API process and standalone MongoDB | A database outage makes the application unavailable. Login rate-limit counters reset with the API process. |
 | Title-prefix search and offset pagination | A search starts at the beginning of the title. Concurrent edits can shift records between pages. |
 | Timeline retains 100 events | Older changes fall out of the detail view. The most recent previous resolution remains available separately. |
+| Drafts live in the open incident form | Refreshing incident data through conflict recovery preserves draft fields. Reloading, leaving the route, or signing in again after expiry clears the open form. |
 | Soft deletion with no restore interface | An admin removal hides a record from the application. The underlying record still occupies database storage. |
 | Dashboard uses current incident data | Reopening or deleting an incident can change counts for a past day. |
 

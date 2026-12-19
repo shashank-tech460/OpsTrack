@@ -38,12 +38,12 @@ export function IncidentsPage() {
   const hasFilters = Boolean(
     query.q || query.status || query.severity || query.environment || query.serviceId,
   );
-  const reported =
+  const removed =
     historyState &&
     typeof historyState === 'object' &&
-    'reported' in historyState &&
-    typeof historyState.reported === 'string'
-      ? historyState.reported
+    'removed' in historyState &&
+    typeof historyState.removed === 'string'
+      ? historyState.removed
       : null;
 
   function changeFilter(key: IncidentFilter, value: string) {
@@ -81,11 +81,16 @@ export function IncidentsPage() {
         title="Incidents"
         description="Browse reports by status, severity, environment, or service."
       >
-        <Link to={paths.reportIncident} className={buttonClassName()}>
+        <Link
+          to={{ pathname: paths.reportIncident, search: requestQuery }}
+          className={buttonClassName()}
+        >
           <Plus aria-hidden="true" size={17} /> Report incident
         </Link>
       </PageHeader>
-      {reported && <Notice kind="success">Reported incident “{reported}”.</Notice>}
+      {removed && (
+        <Notice kind="success">Removed incident “{removed}” from operational lists.</Notice>
+      )}
       <IncidentFilters
         query={query}
         searchText={params.get('q') ?? ''}
@@ -124,6 +129,7 @@ export function IncidentsPage() {
                 incidents={state.data.data}
                 serviceNames={serviceNames}
                 loadingCatalog={catalog.state.status === 'loading'}
+                detailSearch={requestQuery}
               />
             ) : state.data.meta.page > 1 && state.data.meta.total > 0 ? (
               <EmptyState

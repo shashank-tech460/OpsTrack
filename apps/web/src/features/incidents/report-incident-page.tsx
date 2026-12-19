@@ -2,45 +2,51 @@ import { incidentCreateBodySchema } from '@opstrack/contracts';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ApiClientError, isUncertainMutation } from '../../api/client';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { isUncertainMutation } from '../../api/client';
 import { useSessionClient } from '../../auth/auth-provider';
 import { PageHeader } from '../../components/page-header';
 import { ApiError, ReadError } from '../../components/ui/api-error';
 import { Button, buttonClassName } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Notice } from '../../components/ui/notice';
-import { paths } from '../../routes/paths';
+import { incidentDetailPath, paths } from '../../routes/paths';
 import { useServiceCatalog } from '../services/use-service-catalog';
 import { createIncident } from './incident-api';
-import { ReportFields } from './report-fields';
-import type { ReportErrors } from './report-fields';
+import { IncidentFields, incidentServerErrors, incidentValidationErrors } from './incident-fields';
+import type { IncidentFieldErrors, IncidentFieldValues } from './incident-fields';
+import { incidentListPath, supportedIncidentParams } from './incident-query';
 
-const fieldMessages = {
-  title: 'Enter an incident title of 3 to 120 characters.',
-  serviceId: 'Select an affected service.',
-  environment: 'Select an environment.',
-  severity: 'Select a severity.',
-  description: 'Enter a description of 1 to 4,000 characters.',
-};
 const recentIncidents = `${paths.incidents}?sort=created_desc`;
-
-function isReportField(value: unknown): value is keyof typeof fieldMessages {
-  return typeof value === 'string' && Object.hasOwn(fieldMessages, value);
-}
 
 export function ReportIncidentPage() {
   const client = useSessionClient();
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const listSearch = supportedIncidentParams(search).toString();
   const catalog = useServiceCatalog();
   const services = catalog.state.status === 'ready' ? catalog.state.data : [];
   const form = useRef<HTMLFormElement>(null);
   const submitting = useRef(false);
-  const [serviceId, setServiceId] = useState('');
-  const [errors, setErrors] = useState<ReportErrors>({});
+  const mounted = useRef(false);
+  const [values, setValues] = useState<IncidentFieldValues>({
+    title: '',
+    serviceId: '',
+    environment: '',
+    severity: '',
+    description: '',
+  });
+  const [errors, setErrors] = useState<IncidentFieldErrors>({});
   const [failure, setFailure] = useState<{ error: unknown }>();
   const [pending, setPending] = useState(false);
   const uncertain = failure && isUncertainMutation(failure.error);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (Object.keys(errors).length) {
@@ -52,15 +58,9 @@ export function ReportIncidentPage() {
     event.preventDefault();
     if (submitting.current || uncertain || !services.length) return;
     setFailure(undefined);
-    const input = incidentCreateBodySchema.safeParse(
-      Object.fromEntries(new FormData(event.currentTarget)),
-    );
+    const input = incidentCreateBodySchema.safeParse(values);
     if (!input.success) {
-      const next: ReportErrors = {};
-      for (const { path } of input.error.issues) {
-        if (isReportField(path[0])) next[path[0]] = fieldMessages[path[0]];
-      }
-      setErrors(next);
+      setErrors(incidentValidationErrors(input.error.issues));
       return;
     }
     if (!services.some(({ id }) => id === input.data.serviceId)) {
@@ -73,23 +73,20 @@ export function ReportIncidentPage() {
     setPending(true);
     try {
       const incident = await createIncident(client, input.data);
-      void navigate(recentIncidents, { replace: true, state: { reported: incident.title } });
+      if (!mounted.current) return;
+      void navigate(
+        { pathname: incidentDetailPath(incident.id), search: listSearch || 'sort=created_desc' },
+        { replace: true, state: { reported: true } },
+      );
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        const fields: ReportErrors = {};
-        for (const [key, messages] of Object.entries(error.fields ?? {})) {
-          if (isReportField(key) && messages[0]) fields[key] = messages[0];
-        }
-        if (error.code === 'INVALID_SERVICE') {
-          fields.serviceId = error.message;
-          catalog.refresh();
-        }
-        setErrors(fields);
-      }
+      if (!mounted.current) return;
+      const fields = incidentServerErrors(error);
+      if (fields.serviceId) catalog.refresh();
+      setErrors(fields);
       setFailure({ error });
     } finally {
       submitting.current = false;
-      setPending(false);
+      if (mounted.current) setPending(false);
     }
   }
 
@@ -99,7 +96,7 @@ export function ReportIncidentPage() {
         title="Report incident"
         description="Record the affected service, environment, and observed impact."
       >
-        <Link to={paths.incidents} className={buttonClassName('secondary')}>
+        <Link to={incidentListPath(search)} className={buttonClassName('secondary')}>
           <ArrowLeft aria-hidden="true" size={16} /> Back to incidents
         </Link>
       </PageHeader>
@@ -144,10 +141,10 @@ export function ReportIncidentPage() {
               </div>
             </Notice>
           )}
-          <ReportFields
+          <IncidentFields
             services={services}
-            serviceId={serviceId}
-            onServiceChange={setServiceId}
+            values={values}
+            onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
             errors={errors}
             pending={pending}
           />

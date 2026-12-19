@@ -27,14 +27,16 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## Browser workflows — Playwright
 
-Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the production route initialization for Express authentication, services, and incidents from one loopback origin. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Phase 07B extends the authentication, status, and shell coverage with service create and rename, incident reporting, combined filters, pagination, browser history, stale response handling, and desktop and mobile checks. Browser request intercepts cover failure paths, including loss of an incident creation response after the API committed the report.
+Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle and the production route initialization for Express authentication, services, and incidents from one loopback origin. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
 
-The following workflows are acceptance gates for the remaining feature screens.
+The browser suites cover the following incident workflows.
 
-1. Sign in as a member, report an incident, claim it, investigate, resolve, reopen, resolve again, and close. Reload and verify the saved detail, timeline, and read-only UI for the closed incident.
-2. Sign in as an admin, rename a service, verify the existing incident shows the new name, and soft-delete an error record. Sign in as a member and check the list and dashboard omit it and admin actions are inaccessible.
-3. Open the same incident in two contexts, save from one, and verify the other reports a conflict and lets the user reload without losing unsaved input.
-4. Verify filter, search, pagination, sign-out, representative empty and error states, and basic keyboard navigation. Run Chromium locally with one worker to fit available memory. Add more browser coverage if capacity allows.
+1. Report an incident, open its detail from creation or the incident list, and edit the permitted fields. Reload to verify persistence and return to the original list filters and page.
+2. Claim and release an incident as a member, verify a second member cannot release it, and verify an admin can release it. Investigate, resolve with notes, reopen, resolve again, and close. Reload to verify the prior resolution, persisted timeline, and terminal-state controls.
+3. Save from two contexts to verify stale-version rejection, draft preservation, explicit review of the authoritative version, and no automatic replay. Cover a lost success response, failed reconciliation read, concurrent removal, stale admin removal, and session expiry during a mutation.
+4. Verify admin confirmation and removal from detail and operational lists. Verify keyboard focus, accessible form errors, dialog cancellation, and no horizontal overflow at a 390px viewport.
+
+Dashboard counts, dashboard interactions, and the complete clean-checkout flow remain acceptance gates for later phases.
 
 ## Database isolation
 
