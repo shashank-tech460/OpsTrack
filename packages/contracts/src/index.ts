@@ -3,6 +3,7 @@ export type { ZodType } from 'zod';
 export * from './services.js';
 export * from './incidents.js';
 export * from './pagination.js';
+export * from './dashboard.js';
 
 export const API_BASE_PATH = '/api/v1';
 

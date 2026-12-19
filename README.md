@@ -4,16 +4,17 @@ OpsTrack is a single-team cloud incident tracker for operations teams. It gives 
 
 ## Current status
 
-OpsTrack includes a responsive React workspace, an Express API for authentication, health, services, and incidents, and shared Zod contracts. Dashboard analytics are planned.
+OpsTrack includes a responsive React workspace, an Express API for authentication, health, services, incidents, and dashboard analytics, and shared Zod contracts.
 
 - Operators provision accounts locally. Admins create and rename services. Signed-in users can find incidents with title-prefix search, filters, and pagination.
 - Reporting opens the saved incident. Responders can edit allowed fields, claim an unassigned incident, release their own assignment, and investigate, resolve, reopen, or close it as its current status permits. Resolution requires notes.
 - Incident details show ownership, UTC timestamps, the latest previous resolution, and up to 100 persisted activity events. Admins can release another user's assignment and remove an incident from operational views.
 - When another responder changes an incident or a write's result cannot be confirmed, refresh the detail and review the current values before submitting again. Open edit and resolution drafts survive that refresh.
+- The dashboard shows active counts by severity, seven UTC dates of current resolutions, mean time from original report to current resolution, and the five most recent visible reports. [Dashboard metric rules](docs/DATA_MODEL.md#dashboard-metric-rules)
 
 | Layer                   | Stack                                                                            |
 | ----------------------- | -------------------------------------------------------------------------------- |
-| Web                     | React, Vite, TypeScript, Tailwind CSS, React Router, Lucide                      |
+| Web                     | React, Vite, TypeScript, Tailwind CSS, React Router, Lucide, Recharts            |
 | API                     | Node.js, Express, express-session, express-rate-limit, Mongoose, MongoDB, Helmet |
 | Contracts and passwords | Zod, Argon2id                                                                    |
 | Verification            | Vitest, Supertest, Playwright, ESLint, Prettier                                  |
@@ -77,6 +78,6 @@ npm run build
 
 For production, supply `NODE_ENV=production`, the public HTTPS `APP_ORIGIN`, `TRUSTED_PROXY_IP` for the directly connected HTTPS proxy, a stable `SESSION_SECRET`, and the MongoDB connection settings for a distinct database. Run `npm start` after building. Keep the Express listener private and configure the proxy to overwrite client-supplied forwarding headers. Express serves the SPA and API from that listener.
 
-`npm run test:e2e` builds the web bundle and runs the authentication, status, service catalog, and incident checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
+`npm run test:e2e` builds the web bundle and runs authentication, status, service catalog, incident, and dashboard checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
 
 Code0 contributed architecture planning, a core API plan with a partial contract, and a read-only frontend workflow review. [Code0 assessment evidence](docs/CODE0_USAGE.md)

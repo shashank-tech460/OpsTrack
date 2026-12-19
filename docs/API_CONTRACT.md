@@ -21,7 +21,7 @@ Base path `/api/v1`. Successful JSON responses use `{"data": ...}`. Incident lis
 | `POST /incidents/:id/assignment` | Signed in + CSRF + `If-Match` | AssignmentBody | `200` IncidentDetail and new `ETag` |
 | `POST /incidents/:id/transitions` | Signed in + CSRF + `If-Match` | TransitionBody | `200` IncidentDetail and new `ETag` |
 | `DELETE /incidents/:id` | Admin + CSRF + `If-Match` | No body | `204` |
-| `GET /dashboard` (planned) | Signed in | None | `200` Dashboard |
+| `GET /dashboard` | Signed in | No query parameters | `200` Dashboard |
 
 All body-bearing routes require `application/json` and enforce a 32 KiB limit. Unsafe calls require the exact `Origin`. Login also requires `X-OpsTrack-Intent: login`. Protected unsafe calls carry `X-CSRF-Token` from `/auth/me` or login. See [architecture](ARCHITECTURE.md) for cookie, session, and CSRF lifetime.
 
@@ -73,6 +73,14 @@ Filters are optional and combined with AND. Reject unknown keys and repeated val
 | Dashboard | `{asOf, windowStart, windowEnd, activeCount, activeBySeverity:{SEV1,SEV2,SEV3,SEV4}, resolvedCount, meanResolutionMinutes:number|null, resolvedByDay:[{date,count}]}`. Dates within `resolvedByDay` use `YYYY-MM-DD` UTC. |
 
 Use the service catalog to resolve current service names. Do not send hashes, raw session cookies, internal deletion fields, or database diagnostics in the DTOs.
+
+## Dashboard metrics
+
+`asOf` is captured when the dashboard request enters the API. `windowStart` is UTC midnight six dates before `asOf` and `windowEnd` is the next UTC midnight. The resolution window is inclusive at the start and exclusive at the end. `resolvedByDay` contains exactly seven ascending dates, including zero-count dates.
+
+`activeCount` and `activeBySeverity` cover Open and Investigating incidents across all dates. `resolvedCount` and the trend cover Resolved and Closed incidents whose current `resolution.resolvedAt` falls in the window. The mean uses minutes from original creation to current resolution for those same incidents, rounded to one decimal. With no qualifying resolutions, the count is zero and the mean is `null`. Every metric excludes soft-deleted records. Reopened incidents contribute to the active counts until resolved again.
+
+The dashboard requests recent incidents separately with `GET /incidents?sort=created_desc&limit=5`. The incident list contract supplies the descending creation date and ID order. See the [metric rules](DATA_MODEL.md#dashboard-metric-rules) for read consistency.
 
 ## Concurrency and error mapping
 

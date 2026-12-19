@@ -7,6 +7,7 @@ import { API_BASE_PATH } from '@opstrack/contracts';
 import type { ApiSuccess, Health } from '@opstrack/contracts';
 import type { AppConfig } from './config.js';
 import { createAuthentication } from './auth/router.js';
+import { createDashboardRouter } from './dashboard/router.js';
 import { incidentModel } from './incidents/model.js';
 import { createIncidentRouter } from './incidents/router.js';
 import { coreRequestGuards, defaultRequestGuards } from './request-guards.js';
@@ -21,6 +22,7 @@ type AppOptions = {
   authRouter?: Router;
   servicesRouter?: Router;
   incidentsRouter?: Router;
+  dashboardRouter?: Router;
   logger?: Logger;
   webDirectory?: string;
 };
@@ -41,6 +43,7 @@ export async function initializeApiRoutes(
     authRouter: auth.router,
     servicesRouter: createServiceRouter(services, guards),
     incidentsRouter: createIncidentRouter(incidents, services, auth.users, guards),
+    dashboardRouter: createDashboardRouter(incidents, guards),
   };
 }
 
@@ -50,6 +53,7 @@ export function createApp({
   authRouter,
   servicesRouter,
   incidentsRouter,
+  dashboardRouter,
   logger = console,
   webDirectory,
 }: AppOptions) {
@@ -81,6 +85,7 @@ export function createApp({
   });
   if (servicesRouter) app.use(API_BASE_PATH + '/services', servicesRouter);
   if (incidentsRouter) app.use(API_BASE_PATH + '/incidents', incidentsRouter);
+  if (dashboardRouter) app.use(API_BASE_PATH + '/dashboard', dashboardRouter);
   app.use('/api', defaultRequestGuards(config.APP_ORIGIN));
 
   const v1 = express.Router();

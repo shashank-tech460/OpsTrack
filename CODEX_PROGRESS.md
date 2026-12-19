@@ -231,6 +231,17 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Extended Code0 Activity 03 evidence for local request and draft state, native controls, verified conditional writes, and recovery without automatic replay. The verified Code0 count remains **3**. [Activity 03 evidence](docs/CODE0_USAGE.md#phase-07c-adoption-and-verification)
 - Verified checklist items A02, A05, and A21. The checklist has **16 verified and 12 pending**. The local commit subject is `feat: complete incident lifecycle management UI`.
 
+### Phase 08 — Dashboard and analytics
+
+**Outcome: PASS.** From baseline `a7566c4`, implemented the signed-in `GET /api/v1/dashboard` endpoint and a responsive operational dashboard. The metrics count Open and Investigating incidents by severity, qualifying Resolved and Closed incidents over seven UTC dates, and mean minutes from original report to current resolution. The dashboard also links to the five newest visible reports using the existing incident list endpoint.
+
+- Two bounded MongoDB aggregations reuse the incident model and active-record predicate. The resolution aggregation supplies the trend, total, and mean from the same qualifying set. Recent reports and active counts are read separately, so concurrent incident writes can be visible to one read before another. UTC bounds, reopening, soft deletion, and zero-count behavior are recorded in the [dashboard contract](docs/API_CONTRACT.md#dashboard-metrics).
+- The UI uses the existing session client and read hook for independent metric and recent-list retries. The Recharts trend has a keyboard-accessible table of exact values. Edge checks covered desktop and 390px views, chart sizing, focus visibility, no horizontal overflow, persisted values, and safe refresh. The first targeted run caught two test assertions that needed correction.
+- The corrected targeted runs passed **5 of 5 dashboard API tests** and **6 of 6 dashboard Edge tests**. The full regressions each ran once after corrections and passed **85 of 85 backend tests in ten files** and **37 of 37 Edge tests in eight files**. The compiled API smoke check passed **1 of 1** against a guarded isolated MongoDB namespace, verifying readiness, authentication, empty data, active severity, and persisted resolution.
+- Typecheck, ESLint, Prettier, production build, and Git whitespace checks passed. The production build retained the two existing Rollup warnings about Zod annotation comments. Temporary test processes and allocated MongoDB namespaces were cleaned up.
+- Added `recharts@3.11.3` and its `react-is@19.2.9` peer using the D-drive npm cache. Install and build succeeded with Node.js 22.17.1 and React 19.2.9. The before-and-after audit reported zero production findings and two pre-existing moderate development-tool findings in the ESLint/minimatch chain. The chart loads in a separate chunk. [Recharts release](https://github.com/recharts/recharts/releases/tag/v3.11.3)
+- Verified checklist items A04, A06, A09, and A11. The checklist has **20 verified and 8 pending**. This was regular Codex CLI work. The verified Code0 activity count stays at **3**. The local commit subject is `feat: implement operational dashboard and analytics`.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -245,7 +256,7 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 06 — Frontend foundation and authentication | Completed · PASS | Implemented sign-in, role-aware navigation, shared UI, and the typed API client. Passed 12 browser tests. |
 | 07B — Service catalog, incident browsing, and reporting | Completed · PASS | Verified the catalog, incident list, reporting, and Code0 Activity 03. |
 | 07C — Incident detail and lifecycle workflows | Completed · PASS | Verified detail, editing, assignment, lifecycle, conditional writes, timeline, and admin removal in 31 browser tests. |
-| 08 — Dashboard and analytics | Pending | Implement and verify the dashboard API and frontend. |
+| 08 — Dashboard and analytics | Completed · PASS | Signed-in analytics endpoint and responsive dashboard. Passed 85 backend and 37 browser tests. |
 | 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
 | 10 — Comprehensive QA and CI | Pending | Run the full acceptance suite and verify CI. |
 | 11 — Final documentation and visual polish | Pending | Complete README, demo evidence, and final UI review. |
@@ -253,7 +264,7 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Known blockers and risks
 
-- Dashboard data, full application QA, and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form and survive incident conflict refreshes. The timeline retains the latest 100 events. Offset pagination can shift as other users change records.
+- Full application QA and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form and survive incident conflict refreshes. The timeline retains the latest 100 events. Offset pagination can shift as other users change records. Dashboard history reflects current records, and separate dashboard reads can observe concurrent changes at different times.
 - Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
@@ -265,4 +276,4 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Next recommended phase
 
-Phase 08 covers dashboard analytics.
+Phase 09 covers the completed application's security and code quality review.

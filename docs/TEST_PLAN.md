@@ -10,7 +10,6 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 | Validation | Strict schemas and unknown fields, length limits, valid and invalid IDs, required incident environment, repeated query values, sort allowlist, and literal punctuation in title-prefix search. |
 | Permissions | Member and admin operations, claim and release rules, inactive user, empty or reused assignment, and admin-only soft deletion. |
 | Sessions and CSRF | Time comparisons at exact expiry, token shape and binding to one session, origin validation, wrong or missing CSRF, and password hash/verify with wrong-password rejection. |
-| Dashboard | UTC boundaries at both ends of the window, seven zero-filled dates, reopen and delete effects, severity counts, and a null mean for zero matching resolutions. |
 
 ## API integration — Vitest, Supertest, and MongoDB
 
@@ -23,6 +22,7 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 - Send two concurrent mutations with the same valid tag. Assert one success, one `412` where the incident remains visible, one version increment, and exactly one sequenced event. Race an edit against soft deletion and assert that only one write wins. Verify `428` for missing tags and `400` for malformed tags.
 - Exceed 100 events on one document and verify the oldest event is removed atomically, the retained event sequence is contiguous, the truncation flag is set, and the most recent prior resolution survives eviction.
 - Verify soft-deleted incidents vanish from detail, queries, pagination totals, and dashboard data even though the database row and audit event remain. Verify stable tie sorting and UTC metrics using fixed timestamps.
+- Verify authenticated dashboard reads and the exact response shape. Exercise both UTC boundaries, seven zero-filled dates, active status and severity, reopen and delete effects, a weighted mean, and a null mean for zero qualifying resolutions. Verify the separate recent list applies its limit and deterministic ID tie break.
 - Inject a database outage response and exercise a deliberately unreachable test-only MongoDB address separately from the live service. Verify fail-closed behavior, sanitized `503` at runtime, no false success or cookie clearing, and independent liveness/readiness. If an interrupted write may have committed, verify the client reloads before resubmission.
 
 ## Browser workflows — Playwright
@@ -35,8 +35,9 @@ The browser suites cover the following incident workflows.
 2. Claim and release an incident as a member, verify a second member cannot release it, and verify an admin can release it. Investigate, resolve with notes, reopen, resolve again, and close. Reload to verify the prior resolution, persisted timeline, and terminal-state controls.
 3. Save from two contexts to verify stale-version rejection, draft preservation, explicit review of the authoritative version, and no automatic replay. Cover a lost success response, failed reconciliation read, concurrent removal, stale admin removal, and session expiry during a mutation.
 4. Verify admin confirmation and removal from detail and operational lists. Verify keyboard focus, accessible form errors, dialog cancellation, and no horizontal overflow at a 390px viewport.
+5. Review persisted dashboard totals, daily counts, and recent links. Verify empty data, independent retry, refresh after an incident changes, superseded reads, and expiry. Verify chart sizing at desktop and 390px and keyboard access to daily counts.
 
-Dashboard counts, dashboard interactions, and the complete clean-checkout flow remain acceptance gates for later phases.
+The complete clean-checkout flow remains a final acceptance gate.
 
 ## Database isolation
 
