@@ -7,8 +7,10 @@ import {
   incidentListQuerySchema,
   incidentSeveritySchema,
   incidentStatusSchema,
+  loginBodySchema,
   normalizeKey,
   pageMetaSchema,
+  resolutionSchema,
   serviceNameBodySchema,
   serviceSchema,
   transitionBodySchema,
@@ -122,4 +124,37 @@ it('parses bounded list values and keeps normalized punctuation literal', () => 
   ]) {
     expect(incidentListQuerySchema.safeParse(query).success).toBe(false);
   }
+});
+
+it('counts code points after trimming across service and incident text fields', () => {
+  const fields = [
+    { schema: serviceNameBodySchema.shape.name, min: 1, max: 80 },
+    { schema: incidentCreateBodySchema.shape.title, min: 3, max: 120 },
+    { schema: incidentCreateBodySchema.shape.description, min: 1, max: 4000 },
+    { schema: resolutionSchema.shape.notes, min: 1, max: 2000 },
+  ];
+  for (const { schema, min, max } of fields) {
+    expect(schema.safeParse('x'.repeat(min - 1)).success).toBe(false);
+    expect(schema.parse(` ${'x'.repeat(min)} `)).toBe('x'.repeat(min));
+    expect(schema.parse('x'.repeat(max))).toBe('x'.repeat(max));
+    expect(schema.parse('🧭'.repeat(max))).toBe('🧭'.repeat(max));
+    const combining = 'e\u0301'.repeat(max / 2);
+    expect(schema.parse(combining)).toBe(combining);
+    expect(schema.safeParse(`${combining}e`).success).toBe(false);
+    expect(schema.safeParse('Invalid \ud800').success).toBe(false);
+  }
+});
+
+it('measures a title prefix after normalization and passwords in UTF-8 bytes', () => {
+  const prefix = incidentListQuerySchema.shape.q;
+  expect(prefix.parse(` ${'E\u0301'.repeat(80)} `)).toBe('é'.repeat(80));
+  expect(prefix.parse('🧭'.repeat(80))).toBe('🧭'.repeat(80));
+  expect(prefix.parse('㍿'.repeat(20))).toBe('株式会社'.repeat(20));
+  expect(prefix.safeParse('🧭'.repeat(81)).success).toBe(false);
+  expect(prefix.safeParse('Aa\ud800').success).toBe(false);
+
+  const password = ` ${'🙂'.repeat(31)} x `;
+  expect(Buffer.byteLength(password, 'utf8')).toBe(128);
+  expect(loginBodySchema.shape.password.parse(password)).toBe(password);
+  expect(loginBodySchema.shape.password.safeParse(`${password}x`).success).toBe(false);
 });

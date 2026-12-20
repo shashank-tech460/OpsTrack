@@ -7,6 +7,85 @@ async function detail(page: Page, title: string) {
   await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
 }
 
+test('renders persisted markup-like text in the catalog, incident and timeline', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const marker = (value: string) => `<qa-stored-content>${value}</qa-stored-content>`;
+  const title = marker('Dispatch 🧭');
+  const description = `${marker('Descrição')}\n\n${'Telemetry🛰'.repeat(40)}`;
+  const notes = `${marker('Résumé 🚦')}\n\n${'Recovered🧭'.repeat(30)}`;
+  const service = await seedService(request, headers, marker('Équipe 📟'));
+  const { incident, etag } = await seedIncident(request, headers, {
+    title,
+    description,
+    serviceId: service.id,
+  });
+  const endpoint = `/api/v1/incidents/${incident.id}`;
+  const saved = await request.post(`${endpoint}/transitions`, {
+    headers: { ...headers, 'If-Match': etag },
+    data: { to: 'resolved', notes },
+  });
+  expect(saved.status()).toBe(200);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/incidents');
+  await signIn(page, opsTrack.admin);
+  const results = page.getByRole('list', { name: 'Incidents', exact: true });
+  await expect(results.getByText(service.name, { exact: true })).toBeVisible();
+  const scripts = await page.locator('script').count();
+  const allowedReads = new Set(['/api/v1/auth/me', '/api/v1/services', endpoint]);
+  const unexpectedRequests: string[] = [];
+  const navigations: string[] = [];
+  const pageErrors: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (
+      url.origin !== opsTrack.origin ||
+      !allowedReads.has(url.pathname) ||
+      request.method() !== 'GET'
+    ) {
+      unexpectedRequests.push(url.pathname);
+    }
+  });
+  page.on('framenavigated', (frame) => {
+    if (frame === page.mainFrame()) navigations.push(new URL(frame.url()).pathname);
+  });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await expect(page.locator('qa-stored-content')).toHaveCount(0);
+  await page.getByRole('link', { name: title, exact: true }).press('Enter');
+  await detail(page, title);
+  await expect(page.getByText(service.name, { exact: true })).toBeVisible();
+  for (const [region, text] of [
+    ['Description', description],
+    ['Resolution', notes],
+    ['Activity timeline', notes],
+  ] as const) {
+    const storedText = page
+      .getByRole('region', { name: region, exact: true })
+      .getByText(text, { exact: true });
+    await expect(storedText).toBeVisible();
+    await expect(storedText).toHaveJSProperty('textContent', text);
+    await expect(storedText).toHaveCSS('white-space', 'pre-wrap');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await expect(page.locator('qa-stored-content')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Open navigation' }).press('Enter');
+  await page
+    .getByRole('dialog', { name: 'Workspace navigation' })
+    .getByRole('link', { name: 'Services' })
+    .press('Enter');
+  await expect(page.getByRole('rowheader').filter({ hasText: service.name })).toBeVisible();
+  await expect(page.locator('qa-stored-content')).toHaveCount(0);
+  await expect(page.locator('script')).toHaveCount(scripts);
+  expect(navigations).toEqual([`/incidents/${incident.id}`, '/services']);
+  expect(unexpectedRequests).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
 test('opens a persisted incident from filtered results and edits only permitted fields once', async ({
   page,
   request,

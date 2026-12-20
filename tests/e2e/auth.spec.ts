@@ -28,7 +28,7 @@ test('protects a deep link and returns to it after real login', async ({ page, o
   await expect(page).toHaveURL('/incidents?status=open&sort=created_asc#incident-filters');
   await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Incidents · OpsTrack');
-  await expect(page.getByLabel('Status')).toHaveValue('open');
+  await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toHaveValue('open');
   await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
   await expect(page.getByRole('heading', { name: 'No matching incidents' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Incidents' })).toHaveAttribute(
@@ -210,6 +210,19 @@ test('falls back to the dashboard for a foreign return destination', async ({ pa
   await page.goto('/login');
   await page.evaluate(() =>
     history.replaceState({ ...history.state, usr: { returnTo: '//elsewhere.example.test' } }, ''),
+  );
+  await page.reload();
+  await signIn(page, opsTrack.member);
+  await expect(page).toHaveURL('/dashboard');
+});
+
+test('falls back to the dashboard for a same-origin return outside the allowlist', async ({
+  page,
+  opsTrack,
+}) => {
+  await page.goto('/login');
+  await page.evaluate(() =>
+    history.replaceState({ ...history.state, usr: { returnTo: '/status' } }, ''),
   );
   await page.reload();
   await signIn(page, opsTrack.member);

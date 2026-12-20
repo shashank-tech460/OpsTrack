@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { Router } from 'express';
 import supertest from 'supertest';
 import type { Response } from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { apiSuccessSchema, authContextSchema } from '@opstrack/contracts';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiErrorSchema, apiSuccessSchema, authContextSchema } from '@opstrack/contracts';
 import { createApp } from '../src/app.js';
 import { createAuthRouter } from '../src/auth/router.js';
 import { requireAuthenticated, requireRole } from '../src/auth/guards.js';
@@ -16,6 +16,7 @@ import {
   userModel,
 } from '../src/auth/users.js';
 import { connectDatabase, isDatabaseReady } from '../src/database.js';
+import * as passwords from '../src/password.js';
 import { assertTestDatabase, openTestDatabase, requireTestUri } from './test-database.js';
 
 const origin = 'http://127.0.0.1:5173';
@@ -68,6 +69,25 @@ function logout(client: Client, cookie: string, csrfToken?: string) {
   return csrfToken ? request.set('X-CSRF-Token', csrfToken) : request;
 }
 
+function expectThrottled(response: Response, retryAfter: number) {
+  const { error } = apiErrorSchema.parse(response.body);
+  expect(error).toEqual({
+    code: 'LOGIN_THROTTLED',
+    message: 'Try signing in again later.',
+    requestId: response.headers['x-request-id'],
+  });
+  expect(response.headers['retry-after']).toBe(String(retryAfter));
+  expect(response.headers['set-cookie']).toBeUndefined();
+}
+
+function signal() {
+  let resolve = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 describe('authentication and authorization with isolated MongoDB', () => {
   let database: TestDatabase | undefined;
   let client: Client;
@@ -83,6 +103,21 @@ describe('authentication and authorization with isolated MongoDB', () => {
     const db = requireDatabase().connection.db;
     if (!db) throw new Error('The test MongoDB connection is absent.');
     return db.collection('sessions');
+  }
+
+  async function productionClient(proxyIp: string) {
+    const { connection } = requireDatabase();
+    return supertest(
+      createApp({
+        config: { NODE_ENV: 'production', APP_ORIGIN: secureOrigin, TRUSTED_PROXY_IP: proxyIp },
+        checkDatabase: () => isDatabaseReady(connection),
+        authRouter: await createAuthRouter(connection, {
+          NODE_ENV: 'production',
+          SESSION_SECRET: secret,
+        }),
+        logger: { info() {}, error() {} },
+      }),
+    );
   }
 
   beforeAll(async () => {
@@ -354,6 +389,27 @@ describe('authentication and authorization with isolated MongoDB', () => {
     expect(reply.body.error.code).toBe('AUTH_REQUIRED');
   });
 
+  it('expires a persisted session at equality without renewing it immediately before', async () => {
+    const response = await login(client).expect(200);
+    const cookie = sessionCookie(response);
+    const expiresAt = Date.parse(context(response).expiresAt);
+    const me = () => client.get(path + '/me').set('Cookie', cookie);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(expiresAt - 1);
+      const before = await me().expect(200);
+      expect(Date.parse(context(before).expiresAt)).toBe(expiresAt);
+      expect(before.headers['set-cookie']).toBeUndefined();
+      vi.setSystemTime(expiresAt);
+      const expired = await me().expect(401);
+      expect(expired.body.error.code).toBe('AUTH_REQUIRED');
+      const row = await sessionRows().findOne({ tokenDigest: digest(cookie) });
+      expect(row?.expiresAt).toEqual(new Date(expiresAt));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('returns a safe 503 on session store outages and leaves the browser cookie intact', async () => {
     const cookie = sessionCookie(await login(client).expect(200));
     const { name } = requireDatabase();
@@ -419,8 +475,9 @@ describe('authentication and authorization with isolated MongoDB', () => {
     expect(denied.headers['set-cookie']).toBeUndefined();
   });
 
-  it('destroys the session and clears the cookie on logout', async () => {
+  it('destroys only the current session and clears its cookie on logout', async () => {
     const first = await login(client).expect(200);
+    const independent = await login(client, adminEmail).expect(200);
     const cookie = sessionCookie(first);
     const removed = await logout(client, cookie, context(first).csrfToken).expect(204);
     expect(/^opstrack_sid=;/.test(cookieHeader(removed))).toBe(true);
@@ -429,6 +486,11 @@ describe('authentication and authorization with isolated MongoDB', () => {
       .get(path + '/me')
       .set('Cookie', cookie)
       .expect(401);
+    const survivor = await client
+      .get(path + '/me')
+      .set('Cookie', sessionCookie(independent))
+      .expect(200);
+    expect(context(survivor).user.role).toBe('admin');
   });
 
   it('rejects absent sessions on /me and /logout without creating a cookie', async () => {
@@ -497,6 +559,8 @@ describe('authentication and authorization with isolated MongoDB', () => {
     const candidates = [
       { email: memberEmail, password, role: 'admin' },
       { email: { $ne: null }, password },
+      { email: '   ', password },
+      { email: memberEmail, password: '' },
       { email: memberEmail, password: '🙂'.repeat(33) },
       { email: memberEmail },
     ];
@@ -519,6 +583,22 @@ describe('authentication and authorization with isolated MongoDB', () => {
       await userModel(requireDatabase().connection).exists({ email: 'new-admin@example.test' }),
     ).toBeNull();
     expect(await sessionRows().countDocuments(activeSessions)).toBe(originalCount);
+  });
+
+  it('authenticates a 128-byte password without trimming and rejects a 129th byte', async () => {
+    const email = 'byte-limit@example.test';
+    const candidate = ` ${'🙂'.repeat(31)} x `;
+    await provisionAccount(userModel(requireDatabase().connection), {
+      email,
+      displayName: 'Byte Limit',
+      role: 'member',
+      password: candidate,
+    });
+    await login(client, email, candidate).expect(200);
+    await login(client, email, candidate.trim()).expect(401);
+    const denied = await login(client, email, candidate + 'x').expect(422);
+    expect(apiErrorSchema.parse(denied.body).error.code).toBe('VALIDATION_FAILED');
+    expect(denied.headers['set-cookie']).toBeUndefined();
   });
 
   it('enforces member/admin roles from the current user record and returns 401 or 403 correctly', async () => {
@@ -562,37 +642,156 @@ describe('authentication and authorization with isolated MongoDB', () => {
     }
   });
 
-  it('throttles repeated logins and supplies Retry-After', async () => {
-    for (let attempt = 0; attempt < 10; attempt++) {
-      await login(client, memberEmail, 'incorrect').expect(401);
+  it('counts successful and failed logins through the exact window boundary', async () => {
+    const beginning = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(beginning);
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        const valid = attempt === 1 || attempt === 5 || attempt === 10;
+        const reply = await login(client, memberEmail, valid ? password : 'incorrect').expect(
+          valid ? 200 : 401,
+        );
+        expect(reply.headers.ratelimit).toBe(`limit=10, remaining=${10 - attempt}, reset=900`);
+        expect(reply.headers['ratelimit-policy']).toBe('10;w=900');
+        expect(reply.headers['retry-after']).toBeUndefined();
+        expect(reply.headers['x-ratelimit-limit']).toBeUndefined();
+      }
+      expectThrottled(await login(client).expect(429), 900);
+      vi.setSystemTime(beginning + windowMs - 1);
+      expectThrottled(await login(client, memberEmail, 'incorrect').expect(429), 1);
+      vi.setSystemTime(beginning + windowMs);
+      const fresh = await login(client).expect(200);
+      expect(fresh.headers.ratelimit).toBe('limit=10, remaining=9, reset=900');
+      expect(fresh.headers['retry-after']).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
     }
-    const throttled = await login(client).expect(429);
-    expect(throttled.body.error.code).toBe('LOGIN_THROTTLED');
-    expect(Number(throttled.headers['retry-after'])).toBeGreaterThan(0);
+  });
+
+  it('caps credential checks at two and releases slots on success, failure and verifier errors', async () => {
+    const gate = () => ({ entered: signal(), release: signal() });
+    const gates = Array.from({ length: 5 }, gate);
+    const realVerify = passwords.verifyPassword;
+    const requests: Promise<Response>[] = [];
+    const before = await sessionRows().countDocuments();
+    let active = 0;
+    let peak = 0;
+    const verify = vi.spyOn(passwords, 'verifyPassword').mockImplementation(realVerify);
+
+    async function start(index: number, candidate: string, fails = false) {
+      const current = gates[index];
+      if (!current) throw new Error('No gate for this verification.');
+      verify.mockImplementationOnce(async (hash, value) => {
+        peak = Math.max(peak, ++active);
+        current.entered.resolve();
+        await current.release.promise;
+        try {
+          if (fails) throw new Error('Synthetic verifier failure.');
+          return await realVerify(hash, value);
+        } finally {
+          active--;
+        }
+      });
+      const pending = login(client, memberEmail, candidate).then((response) => response);
+      requests.push(pending);
+      await Promise.race([
+        current.entered.promise,
+        pending.then(() => {
+          throw new Error('Authentication returned before entering the verification gate.');
+        }),
+      ]);
+      return {
+        finish: async (status: number) => {
+          current.release.resolve();
+          const response = await pending;
+          expect(response.status).toBe(status);
+          return response;
+        },
+      };
+    }
+
+    try {
+      const successful = await start(0, password);
+      const rejected = await start(1, 'incorrect');
+      expectThrottled(await login(client).expect(429), 1);
+      expect(verify).toHaveBeenCalledTimes(2);
+      expect(await sessionRows().countDocuments()).toBe(before);
+
+      await successful.finish(200);
+      const broken = await start(2, password, true);
+      await rejected.finish(401);
+      const afterInvalid = await start(3, password);
+      const error = await broken.finish(500);
+      expect(apiErrorSchema.parse(error.body).error.code).toBe('INTERNAL_ERROR');
+      expect(error.text.includes('Synthetic verifier failure.')).toBe(false);
+      expect(error.headers['set-cookie']).toBeUndefined();
+      const afterError = await start(4, password);
+      await afterInvalid.finish(200);
+      await afterError.finish(200);
+      expect(peak).toBe(2);
+      expect(active).toBe(0);
+      expect(await sessionRows().countDocuments()).toBe(before + 3);
+    } finally {
+      for (const { release } of gates) release.resolve();
+      await Promise.allSettled(requests);
+      verify.mockRestore();
+    }
+  });
+
+  it('keeps untrusted forwarding metadata outside the direct-peer login counter', async () => {
+    const withMetadata = (client: Client, attempt: number) =>
+      login(client, memberEmail, 'incorrect')
+        .set('X-Forwarded-For', `198.51.100.${attempt}`)
+        .set('Forwarded', `for=192.0.2.${attempt};proto=https`)
+        .set('X-Forwarded-Proto', 'https');
+
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      const reply = await withMetadata(client, attempt).expect(401);
+      expect(reply.headers.ratelimit).toContain(`remaining=${10 - attempt},`);
+    }
+    const blocked = await withMetadata(client, 11).expect(429);
+    expect(blocked.body.error.code).toBe('LOGIN_THROTTLED');
+    const untrusted = await productionClient('127.0.0.2');
+    await withMetadata(untrusted, 1)
+      .set('Origin', secureOrigin)
+      .expect(403)
+      .expect(({ headers }) => expect(headers['set-cookie']).toBeUndefined());
+  });
+
+  it('isolates login counters for sources asserted by the configured production proxy', async () => {
+    const trusted = await productionClient('127.0.0.1');
+    // These addresses stand in for values set by the trusted proxy after replacing client headers.
+    const firstSource = '192.0.2.1';
+    const secondSource = '192.0.2.2';
+    const throughProxy = (source: string, candidate: string) =>
+      login(trusted, memberEmail, candidate)
+        .set('Origin', secureOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('X-Forwarded-For', source);
+
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      await throughProxy(firstSource, 'incorrect').expect(401);
+    }
+    const blocked = await throughProxy(firstSource, password).expect(429);
+    expect(blocked.body.error.code).toBe('LOGIN_THROTTLED');
+    expect(blocked.headers['set-cookie']).toBeUndefined();
+    const independent = await throughProxy(secondSource, password).expect(200);
+    expect(independent.headers.ratelimit).toContain('remaining=9,');
+    await throughProxy(firstSource, password).expect(429);
   });
 
   it('issues a secure host-only production cookie only over trusted HTTPS forwarding', async () => {
-    const { connection } = requireDatabase();
-    const production = { NODE_ENV: 'production', SESSION_SECRET: secret } as const;
-    async function proxyClient(ip: string) {
-      return supertest(
-        createApp({
-          config: { NODE_ENV: 'production', APP_ORIGIN: secureOrigin, TRUSTED_PROXY_IP: ip },
-          checkDatabase: () => isDatabaseReady(connection),
-          authRouter: await createAuthRouter(connection, production),
-          logger: { info() {}, error() {} },
-        }),
-      );
-    }
     const post = (proxy: Client) =>
       login(proxy).set('Origin', secureOrigin).set('X-Forwarded-Proto', 'https');
-    const trusted = await proxyClient('127.0.0.1');
+    const trusted = await productionClient('127.0.0.1');
     const secure = cookieHeader(await post(trusted).expect(200));
     expect(/^__Host-opstrack_sid=/.test(secure)).toBe(true);
     expect(
       /; Secure/i.test(secure) && !/; Domain=/i.test(secure) && /; Path=\//i.test(secure),
     ).toBe(true);
-    const untrusted = await proxyClient('127.0.0.2');
+    const untrusted = await productionClient('127.0.0.2');
     const denied = await post(untrusted).expect(403);
     expect(denied.headers['set-cookie']).toBeUndefined();
   });
