@@ -49,15 +49,18 @@ export function ResolutionTrend({ dashboard }: { dashboard: Dashboard }) {
         )}{' '}
         · UTC
       </p>
+      {dashboard.resolvedCount === 0 && (
+        <p className="mt-2 text-sm text-muted">No resolutions in these seven UTC dates.</p>
+      )}
       <ChartErrorBoundary>
-        <div aria-hidden="true" className="mt-3 h-44 min-w-0 sm:h-52">
+        <div aria-hidden="true" className="mt-3 h-36 min-w-0 sm:h-44">
           <Suspense fallback={<div className="h-full rounded-lg bg-panel" />}>
             <ResolutionChart data={rows} />
           </Suspense>
         </div>
       </ChartErrorBoundary>
-      <details className="mt-3 border-t border-line pt-3">
-        <summary className="w-fit cursor-pointer rounded-sm text-sm font-semibold text-accent-strong">
+      <details className="mt-3 border-t border-line pt-1">
+        <summary className="w-fit min-h-10 cursor-pointer content-center rounded-sm text-sm font-semibold text-accent-strong">
           View daily counts
         </summary>
         <table className="mt-2 w-full text-left text-sm">

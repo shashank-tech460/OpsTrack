@@ -20,6 +20,10 @@ export function useAsyncRead<T>(read: Read<T>) {
   }, [read, attempt]);
 
   return {
+    previousData:
+      result?.read === read && result.attempt !== attempt && result.outcome.status === 'ready'
+        ? result.outcome.data
+        : undefined,
     state:
       result?.read === read && result.attempt === attempt
         ? result.outcome

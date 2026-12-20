@@ -298,3 +298,49 @@ test.describe('mobile workspace', () => {
     await expect(page).toHaveURL('/login');
   });
 });
+
+test('reveals the password by keyboard and uses only supplied throttle delays', async ({
+  page,
+  opsTrack,
+}) => {
+  await page.goto('/login');
+  const password = page.getByLabel('Password', { exact: true });
+  await password.fill('synthetic value');
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Show password' }).press('Enter');
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('synthetic value');
+  await expect(password).toHaveAttribute('autocomplete', 'current-password');
+  await page.getByRole('button', { name: 'Hide password' }).press('Space');
+  await expect(password).toHaveAttribute('type', 'password');
+  for (const header of ['120', '', 'invalid']) {
+    await page.route(
+      '**/api/v1/auth/login',
+      (route) =>
+        route.fulfill({
+          status: 429,
+          headers: header ? { 'Retry-After': header } : {},
+          json: {
+            error: {
+              code: 'LOGIN_THROTTLED',
+              message: 'Try signing in again later.',
+              requestId: 'synthetic-throttle',
+            },
+          },
+        }),
+      { times: 1 },
+    );
+    await page.getByRole('button', { name: 'Show password' }).press('Enter');
+    await signIn(page, opsTrack.member);
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(page.getByRole('alert')).toHaveText(
+      header === '120'
+        ? 'Too many sign-in attempts. Try again after 120 seconds.'
+        : 'Too many sign-in attempts. Try again later.',
+    );
+  }
+  await page.getByText('Support details').press('Enter');
+  await expect(page.getByText('Request ID synthetic-throttle')).toBeVisible();
+  await signIn(page, opsTrack.member);
+  await expect(page).toHaveTitle('Dashboard · OpsTrack');
+});

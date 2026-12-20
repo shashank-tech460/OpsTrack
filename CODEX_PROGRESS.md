@@ -301,6 +301,18 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 **Follow-up** — Plan 11B.2B for dashboard refresh and density (f8), chart context (f11), sign-in guidance (f14), route and link visibility (f16) and optional password visibility (f18). Plan 11B.2C for mobile browsing and paging (f6), action hierarchy (f7), empty catalog guidance (f9), remaining table styling (f10), timeline repetition (f12), field guidance (f13), rename focus (f15) and optional filter chips (f17). Refresh screenshots after UI work. Reserve full regressions for system acceptance. The assessment stays at 22 verified and six pending with four qualifying Code0 activities. Hosted CI, clean checkout, public verification and candidate understanding remain pending.
 
+### Phase 11B.2B — Dashboard, charts, workspace and sign-in
+
+- **f8** — Moved the five newest reports directly below the workload summary. Summary rows on phones retain every metric, unit and qualifying window. The dashboard uses the metrics response timestamp. During refresh each read retains its own successful content and reports pending status. Failure replaces that read with local retry. A manual retry puts focus on the persistent refresh control. The read hook checks callback identity before returning previous data. Dashboard callbacks depend on the session client, and the mounted dashboard is scoped to user ID and role.
+- **f11** — Kept vertical daily bars, proportional horizontal severity bars and a distinct unavailable mean. Daily counts use a zero baseline, integer ticks, 12px labels with collision handling, an explicit zero-period message, full-date tooltips and the exact UTC table. Badges and comparison bars share the severity palette.
+- **f14, f16, f18** — Sign-in shows a generic credential failure, puts the request ID under Support details and displays retry seconds only from a valid 429 delay header. Show/Hide uses the existing password input, preserves autocomplete, and remasks on submit. Workspace links have a solid current-route marker and a forced-colors underline. Recent titles and the daily-count disclosure have a 40px minimum hit area.
+- **Measurements** — Used installed Edge 159.0.4402.55, the same six-incident synthetic scenario and the top of the recent section in document CSS pixels. At 1440 and 1280px it moved from 713 to 218. At 768px it moved from 1114 to 290. At 390, 360 and 320px it moved from 1346 to 444. Holding the metrics response at 1280 × 800 previously moved the list from 713 to 206. It now stays at 218. Checked page width at all six sizes. Actual Edge zoom at 200% and 400% gave 640 × 401 and 320 × 200 CSS pixels. The 400% drawer retained its 156px navigation area. Checked keyboard focus, forced colors, and localized chart dates across a month boundary in en-US and de-DE.
+- **Files** — Updated the five dashboard rendering modules in `apps/web/src/features/dashboard/`, plus `components/ui/badge.tsx`, `hooks/use-async-read.ts`, `layouts/workspace-navigation.tsx`, `api/client.ts`, `auth/login-page.tsx`, the dashboard and auth Playwright specs and this log. Recent API records supply a service ID only. The dashboard keeps its existing two requests.
+- **Verification** — The dashboard, authentication and incident-detail navigation specs cover persisted metrics, independent loads and failures, layout stability, superseded reads, a session change with both replacement reads held, chart chunk failure, large counts, exact values, history, role-aware drawers and sign-in recovery. A new one-count assertion initially targeted the wrong Recharts SVG group. Inspection identified the tick-label layer, and the corrected assertion verifies both rendered values. The production HTTPS smoke used the compiled API and web bundle with an isolated fixture and a context-local test certificate exception. It checked enforced CSP and HSTS, a secure HTTP-only session cookie, authenticated reload, lazy chart rendering, hover and Escape, and keyboard access to seven UTC rows. The dashboard document recorded zero CSP violations. TypeScript, ESLint, Prettier, the production build and whitespace checks passed, with the two existing Zod annotation warnings.
+- **Remaining work** — Phase 11B.2C covers f6, f7, f9, the table portion of f10, f12, f13, f15 and optional f17. Assessment status is 22 verified and six pending with four verified Code0 activities. Screenshot refresh and full acceptance regressions follow the UI phases.
+
+Final focused result was **26/26 Edge cases** across three specs and **1/1 production HTTPS/CSP smoke**.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -322,7 +334,8 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 11 — Final documentation and visual polish | Completed · Local PASS | Finalized the README, captured the compiled app in Edge, and verified local documentation. |
 | 11B.1 — Premium UI/UX design audit | Completed | Recorded 18 findings and the staged correction plan in a local report. |
 | 11B.2A — Priority UI defects and shared foundations | Completed · Local PASS | Fixed f1–f5 and implemented the shared control and dialog subset of f10. |
-| 11B.2B and 11B.2C — Remaining UI work | Planned | Dashboard and shell, followed by incident and service refinements. |
+| 11B.2B — Dashboard, charts, workspace and sign-in | Completed · Local PASS | Addressed f8, f11, f14, f16 and f18. |
+| 11B.2C — Incident and service refinements | Planned | Browsing, forms, detail, timeline and service management. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks

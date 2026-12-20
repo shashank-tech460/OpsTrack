@@ -13,6 +13,7 @@ export class ApiClientError extends Error {
     readonly status: number | null,
     readonly requestId: string | null = null,
     readonly fields?: ApiErrorResponse['error']['fields'],
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -75,12 +76,15 @@ function requireSuccess(response: Response, body: unknown): void {
   if (response.ok) return;
   const parsed = apiErrorSchema.safeParse(body);
   const error = parsed.success ? parsed.data.error : undefined;
+  const delay = response.status === 429 ? response.headers.get('Retry-After') : null;
+  const seconds = delay && /^\d+$/.test(delay) ? Number(delay) : undefined;
   throw new ApiClientError(
     error?.message ?? 'The API could not complete the request.',
     error?.code ?? 'HTTP_ERROR',
     response.status,
     error?.requestId ?? response.headers.get('X-Request-Id'),
     error?.fields,
+    Number.isSafeInteger(seconds) ? seconds : undefined,
   );
 }
 

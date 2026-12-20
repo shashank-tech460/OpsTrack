@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { ApiClientError } from '../api/client';
-import { ApiError } from '../components/ui/api-error';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Notice } from '../components/ui/notice';
@@ -16,6 +15,16 @@ import { useAuth } from './auth-provider';
 import { SessionCheck } from './session-gates';
 
 type FieldErrors = { email?: string; password?: string };
+
+function signInMessage(error: ApiClientError | undefined) {
+  if (error?.code === 'INVALID_CREDENTIALS') return 'Email or password is incorrect.';
+  if (error?.status === 429) {
+    const seconds = error.retryAfterSeconds;
+    if (!seconds) return 'Too many sign-in attempts. Try again later.';
+    return `Too many sign-in attempts. Try again after ${seconds.toLocaleString()} ${seconds === 1 ? 'second' : 'seconds'}.`;
+  }
+  return error?.code === 'NETWORK_ERROR' ? error.message : 'Could not sign in. Try again.';
+}
 
 export function LoginPage() {
   const { state, login } = useAuth();
@@ -29,6 +38,8 @@ export function LoginPage() {
     revalidate,
   } = useFieldErrors<keyof FieldErrors>(form);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const error = failure?.error instanceof ApiClientError ? failure.error : undefined;
   const [pending, setPending] = useState(false);
 
   function check(field: keyof FieldErrors, value: string) {
@@ -59,6 +70,7 @@ export function LoginPage() {
     }
 
     setFields({});
+    setRevealed(false);
     setPending(true);
     try {
       await login(result.data);
@@ -102,7 +114,17 @@ export function LoginPage() {
               <Notice kind="info">Your session has ended. Sign in to continue.</Notice>
             )}
             {state.reason === 'signed-out' && <Notice kind="success">You have signed out.</Notice>}
-            {failure && <ApiError error={failure.error} fallback="Could not sign in. Try again." />}
+            {failure && (
+              <div className="space-y-1">
+                <Notice kind="error">{signInMessage(error)}</Notice>
+                {error?.requestId && (
+                  <details className="text-xs text-muted">
+                    <summary className="w-fit cursor-pointer py-2">Support details</summary>
+                    <p className="wrap-anywhere">Request ID {error.requestId}</p>
+                  </details>
+                )}
+              </div>
+            )}
             <TextField
               id="email"
               name="email"
@@ -116,17 +138,29 @@ export function LoginPage() {
               error={fields.email}
               required
             />
-            <TextField
-              id="password"
-              name="password"
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              readOnly={pending}
-              onBlur={(event) => check('password', event.currentTarget.value)}
-              error={fields.password}
-              required
-            />
+            <div className="relative">
+              <TextField
+                id="password"
+                name="password"
+                label="Password"
+                type={revealed ? 'text' : 'password'}
+                className="pr-16 [&::-ms-reveal]:hidden"
+                autoComplete="current-password"
+                readOnly={pending}
+                onBlur={(event) => check('password', event.currentTarget.value)}
+                error={fields.password}
+                required
+              />
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setRevealed((current) => !current)}
+                className="absolute right-1 top-7 min-h-11 rounded-md px-2 text-sm font-semibold text-accent-strong hover:underline focus-visible:outline-offset-0"
+              >
+                {revealed ? 'Hide' : 'Show'}
+                <span className="sr-only"> password</span>
+              </button>
+            </div>
             <Button type="submit" disabled={pending} size="field" className="mt-1 w-full">
               {pending ? 'Signing in…' : 'Sign in'}
               {pending ? (

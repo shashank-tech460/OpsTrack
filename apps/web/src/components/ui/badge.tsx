@@ -44,6 +44,10 @@ export function StatusBadge({ status }: { status: IncidentStatus }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
+export function severityToneClass(severity: IncidentSeverity) {
+  return tones[severities[severity]];
+}
+
 export function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
   return <Badge tone={severities[severity]}>{severity}</Badge>;
 }
