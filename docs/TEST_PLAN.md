@@ -1,6 +1,6 @@
 # OpsTrack test plan
 
-This plan defines the verification gates. Recorded phase results are in the [progress tracker](../CODEX_PROGRESS.md).
+This plan defines the verification gates. The [test report](TEST_REPORT.md) records the final local candidate results and the [acceptance plan](ACCEPTANCE_TEST_PLAN.md) maps evidence to individual release gates.
 
 ## Unit tests — Vitest
 
@@ -29,7 +29,7 @@ Run `npm test` from the repository root with a database-free loopback `MONGODB_T
 
 ## Browser workflows — Playwright
 
-Run `npm run test:e2e` from the repository root with `MONGODB_TEST_URI` set in the current shell or root `.env`. The suite serves the built web bundle through the real Express routers in test mode on loopback HTTP. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
+Run `npm run test:e2e` from the repository root with `MONGODB_TEST_URI` set in the current shell or root `.env`. Scope `NODE_ENV=test` to the Vitest command if you set it. The browser command builds the production web bundle and serves it through the real Express routers in test mode on loopback HTTP. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
 
 Windows defaults to installed Microsoft Edge. The Linux CI job explicitly sets `PLAYWRIGHT_CHANNEL=chromium` and installs the Chromium version from the lockfile with `node node_modules/@playwright/test/cli.js install --with-deps --no-shell chromium`. The Chromium channel uses the full browser in headless mode. Both suites run with one worker. The Windows PowerShell provisioning test runs only on Windows. The Node provisioning test runs on both platforms. [Playwright browser installation and channels](https://playwright.dev/docs/browsers)
 
@@ -41,11 +41,29 @@ The browser suites cover the following incident workflows.
 4. Verify admin confirmation and removal from detail and operational lists, including one-time success feedback across reload and history traversal. Verify keyboard focus, accessible form errors, keeping or discarding a report draft, and no horizontal overflow at a 390px viewport.
 5. Review persisted dashboard totals, daily counts, and recent links. Verify empty data, independent retry, refresh after an incident changes, superseded reads, and expiry. Verify chart sizing at desktop and 390px and keyboard access to daily counts, including when the actual chart chunk is blocked.
 
-Verify production CSP and secure cookie behavior separately with the compiled server in production mode behind an HTTPS proxy that overwrites forwarding headers. Use installed Edge, synthetic accounts, and isolated MongoDB. Check sign-in, navigation, authenticated reload, chart rendering, exact daily counts, keyboard focus, and browser CSP violations. [Phase 09B verification](../CODEX_PROGRESS.md#phase-09b--independent-review-verification-and-defect-correction)
+Verify production CSP and secure cookie behavior separately with the compiled server in production mode behind an HTTPS proxy that overwrites forwarding headers. Use installed Edge, synthetic accounts, and isolated MongoDB. Check sign-in, navigation, session restoration after an API restart, logout and revocation, chart rendering, exact daily counts, and browser CSP violations. [Final compiled HTTPS evidence](TEST_REPORT.md#compiled-https-smoke)
 
 The complete clean-checkout flow remains a final acceptance gate.
 
 ## Continuous integration
+
+~~~mermaid
+flowchart TD
+    Start["Push to main, pull request to main, or manual dispatch"]
+    Setup["Ubuntu runner, MongoDB service health check, Node setup, and npm ci"]
+    Quality["TypeScript, ESLint, Prettier, and production build"]
+    Mongo["Ping MongoDB through the compiled database module"]
+    API["Run Vitest with NODE_ENV=test"]
+    Browser["Install managed Chromium and run Playwright"]
+    Outcome{"Playwright result"}
+    Passed["Verification succeeded"]
+    Failed["Verification failed<br/>Upload matching screenshots if present"]
+    Start --> Setup --> Quality --> Mongo --> API --> Browser --> Outcome
+    Outcome -->|Pass| Passed
+    Outcome -->|Fail| Failed
+~~~
+
+Each job step gates the next. Screenshot upload applies to a failed Playwright test step.
 
 - On pushes to `main`, pull requests targeting `main`, or manual dispatch, a single Ubuntu 24.04 job sets up Node.js 22.24.0, restores the npm cache keyed by `package-lock.json`, and runs `npm ci`. TypeScript, ESLint, Prettier, the production build, the backend suite, and the Chromium suite are sequential gates.
 - The MongoDB 8.0 service has a container health check and binds its published port to runner loopback. After the build, a read-only ping through the compiled database module also verifies the runner-facing URI. Test fixtures generate all namespaces and credentials at runtime.

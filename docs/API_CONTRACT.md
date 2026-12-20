@@ -86,6 +86,35 @@ The dashboard requests recent incidents separately with `GET /incidents?sort=cre
 
 Incident detail responses use strong `ETag: "incident:<id>:v<version>"` for the stable JSON representation. The client submits the last seen tag verbatim in `If-Match`. Accept exactly one strong OpsTrack incident tag. Missing tags yield `428`. Weak tags, wildcards, malformed tags, and tag lists yield `400`. Well-formed mismatches yield `412`. After authentication, request guards, and input validation, a missing or deleted target yields `404`. Re-check visibility if a conditional write loses a race. [HTTP preconditions](https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match), [HTTP 428](https://www.rfc-editor.org/rfc/rfc6585.html#section-3)
 
+~~~mermaid
+sequenceDiagram
+    participant A as Responder A
+    participant B as Responder B
+    participant API as Incident API
+    participant DB as MongoDB
+    A->>API: GET incident detail
+    API-->>A: 200 with strong ETag for version n
+    B->>API: GET the same incident detail
+    API-->>B: 200 with the same ETag
+    A->>API: PATCH with If-Match for version n
+    B->>API: PATCH with If-Match for version n
+    API->>DB: Both requests read the visible incident
+    DB-->>API: Both reads see version n
+    Note over API,DB: Validate both edits against version n
+    API->>DB: A updates if visible and version equals n
+    Note over API,DB: Atomically set fields, increment version, and append one event<br/>Keep the latest 100 events
+    DB-->>API: Updated incident at version n+1
+    API-->>A: 200 with new strong ETag
+    API->>DB: B updates if visible and version equals n
+    DB-->>API: Zero matching documents
+    API->>DB: Recheck whether the incident is visible
+    alt Still visible
+        API-->>B: 412 STALE_VERSION, with zero writes by B
+    else Removed or absent
+        API-->>B: 404, with zero writes by B
+    end
+~~~
+
 Existing-incident writes check visibility before the precondition and evaluate workflow and ownership rules against the matched version. Admin-only routes verify the role before accessing the target.
 
 | Status | Codes and conditions |

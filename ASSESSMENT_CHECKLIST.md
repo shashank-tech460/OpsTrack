@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Twenty-two criteria are verified and six are pending. Phase 11 verified the README’s local run instructions and Code0 evidence and inspected the application screenshots locally. Four qualifying Code0 activities are verified. Hosted CI, clean-checkout verification, and submission gates remain open. [Phase 11 results](CODEX_PROGRESS.md#phase-11--final-documentation-and-visual-polish)
+Twenty-two criteria are verified and six are pending. Phase 11D updated the README, verified ten final application captures locally, and consolidated the Phase 11C.5 test evidence. Four qualifying Code0 activities are verified. Clean-checkout verification, hosted CI, public checks, the candidate walkthrough, and submission remain pending. [Phase 11D results](CODEX_PROGRESS.md#phase-11d--final-professional-github-documentation) · [Test report](docs/TEST_REPORT.md)
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -29,8 +29,8 @@ Twenty-two criteria are verified and six are pending. Phase 11 verified the READ
 | A21 | README features | The README lists provisioned accounts, service management, browsing and reporting, ownership, lifecycle, activity, safe updates, admin removal, and dashboard analytics. [README features](README.md#features-and-roles) | Verified |
 | A22 | README technologies | The [README technology table](README.md#stack-and-architecture) lists the implemented stack. | Verified |
 | A23 | README architecture | The [README architecture overview](README.md#stack-and-architecture) describes the npm workspaces, same-origin web and API, and Mongoose connection to MongoDB. | Verified |
-| A24 | README installation | Follow the README's prerequisites and installation instructions in a clean checkout. | Pending |
+| A24 | README installation | Follow the README's prerequisites and installation instructions in a clean checkout in Phase 12A. | Pending |
 | A25 | README run instructions | Verified the documented demo provisioning commands and `npm run dev` against a dedicated MongoDB 8.0 instance. The admin created a service, and the member reported, claimed, investigated, resolved, reopened, and closed an incident. Edge verified the persisted history after reload. [Local setup](README.md#local-setup), [Phase 11 results](CODEX_PROGRESS.md#phase-11--final-documentation-and-visual-polish) | Verified |
-| A26 | README screenshots or demo | Five Edge screenshots and their local README references are verified. Verify the screenshots from the public README in Phase 12. [Application screenshots](README.md#application-screenshots) | Pending |
+| A26 | README screenshots or demo | Ten compiled desktop and mobile Edge captures and their local README references were verified in Phase 11D. Public README verification remains pending in Phase 12. [Application screenshots](README.md#application-screenshots) | Pending |
 | A27 | README Code0 experience | The README describes four actual Code0 activities, their independent verification and outcomes, the reported editor failures, and the regular Codex CLI implementation boundary. [README Code0 experience](README.md#code0-experience), [detailed evidence](docs/CODE0_USAGE.md) | Verified |
 | A28 | Candidate understands and can explain the implementation | In a walkthrough, have the candidate trace a request from browser to database, explain validation and error handling, describe key decisions and limitations, and explain how they verified Code0 contributions. | Pending |

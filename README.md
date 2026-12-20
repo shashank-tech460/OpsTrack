@@ -1,64 +1,83 @@
 # OpsTrack
 
-OpsTrack is a MERN incident tracker for a single cloud operations team. It gives responders a shared place to report, prioritize, investigate, and resolve service disruptions. The incident record keeps ownership, resolution notes, and activity together so the next responder can see what happened and pick up the work.
+OpsTrack is a MERN incident tracker for a single cloud operations team. When reports, ownership, and resolution notes are scattered across chat and handoff documents, responders can lose track of what changed. OpsTrack keeps those details in one incident record, with a dashboard for active workload and recent resolutions.
 
-![OpsTrack dashboard with incident counts, a seven-day resolution chart, and recent reports](docs/screenshots/dashboard.png)
+![OpsTrack dashboard with active incidents, recent reports, severity counts, and a seven-day resolution chart](docs/screenshots/dashboard.png)
 
-## Application screenshots
-
-These Microsoft Edge captures show the compiled application with fictional cloud operations data.
-
-| View                                                                  | What it shows                                                              |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Incident list](docs/screenshots/incident-list.png)                   | Title search, filters, and a table with severity, status, and ownership.   |
-| [Incident detail](docs/screenshots/incident-detail.png)               | Assignment, incident context, resolution notes, and the activity timeline. |
-| [Service management](docs/screenshots/service-management.png)         | The admin catalog and service rename actions.                              |
-| [Mobile incident detail](docs/screenshots/mobile-incident-detail.png) | Responsive incident actions and resolution notes at a 390px viewport.      |
+[Features](#features-and-roles) · [Screenshots](#application-screenshots) · [Local setup](#local-setup) · [Testing](#testing-and-continuous-integration) · [Code0](#code0-experience)
 
 ## Features and roles
 
-- **Authentication and access.** Locally provisioned accounts sign in to a role-aware workspace. The API enforces member and administrator permissions.
-- **Service catalog.** Administrators create and rename services. Incidents keep their existing service references across renames.
-- **Incident reporting and browsing.** Record an affected service, environment, severity, and description. Browse using title-prefix search, filters, sorting, and pagination that persist in the URL.
-- **Ownership and lifecycle.** Claim an unassigned incident, investigate, resolve with notes, reopen a recurrence, or close after resolution. The detail view preserves the latest previous resolution and a timestamped activity timeline.
-- **Operational dashboard.** Review active workload by severity, seven UTC dates of resolutions, mean resolution time, and the five latest visible reports. A table provides the exact chart values.
-- **Safe updates.** Incident writes require the last read version. After a conflict or an unconfirmed write, the UI asks the responder to refresh and review the current record before trying again.
+- **Report and prioritize.** Record the affected service, environment, severity, and impact. Search by title prefix and share the filtered list URL.
+- **Coordinate incidents.** Claim or release assignments, record resolution notes, reopen recurrences, and see who changed the incident in its activity timeline.
+- **Review operations.** See active incidents by severity, resolutions across seven UTC dates, mean resolution time, and the five latest visible reports. The chart has a table of exact counts.
+- **Recover from conflicts.** If another responder saves first or a request outcome is uncertain, refresh and review the persisted incident before trying again.
 
-| Role          | Principal workflow                                                                                                                             |
+| Role          | Permissions                                                                                                                                    |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Member        | Review the dashboard and incident list, report an incident, claim it or release their own assignment, and manage its lifecycle.                |
-| Administrator | Do everything a member can do, create and rename services, release another responder’s assignment, and soft-remove erroneous incident records. |
+| Member        | Browse the workspace, report and edit incidents, claim unassigned work, release their own assignment, and apply allowed lifecycle transitions. |
+| Administrator | All member permissions, plus service creation and renaming, release of any assignment, and soft removal of incidents.                          |
+
+### Incident lifecycle
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Open: Report
+    Open --> Investigating: Start investigation
+    Open --> Resolved: Resolve with notes
+    Investigating --> Resolved: Resolve with notes
+    Resolved --> Investigating: Reopen
+    Resolved --> Closed: Close
+```
+
+Reopening moves the current resolution to the latest previous resolution. Closed incidents reject workflow, edit, and assignment changes. Administrators can still soft-remove them. [Lifecycle rules and retention](docs/DATA_MODEL.md#transition-matrix)
+
+## Application screenshots
+
+The compiled app was captured in Microsoft Edge with fictional incidents, accounts, and services. Desktop uses a 1440px viewport and mobile uses 390px.
+
+| Desktop                                                                                                                                                                         | Mobile                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Sign-in](docs/screenshots/sign-in.png) · [Dashboard](docs/screenshots/dashboard.png) · [Incident list](docs/screenshots/incident-list.png)                                     | [Dashboard](docs/screenshots/mobile-dashboard.png)             |
+| [Report incident](docs/screenshots/incident-report.png) · [Incident detail](docs/screenshots/incident-detail.png) · [Activity timeline](docs/screenshots/incident-timeline.png) | [Incident list](docs/screenshots/mobile-incident-list.png)     |
+| [Service management](docs/screenshots/service-management.png)                                                                                                                   | [Incident detail](docs/screenshots/mobile-incident-detail.png) |
+
+<details>
+<summary>Preview the mobile dashboard</summary>
+
+<img src="docs/screenshots/mobile-dashboard.png" width="300" alt="Mobile OpsTrack dashboard showing summary metrics, recent incidents, and the resolution chart">
+
+</details>
 
 ## Stack and architecture
 
-| Layer               | Technologies                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| Web                 | React, TypeScript, Vite, React Router, Tailwind CSS, Lucide, Recharts                      |
-| API and persistence | Node.js, Express, Mongoose, MongoDB, express-session, Helmet, express-rate-limit, Argon2id |
-| Shared validation   | Zod schemas and TypeScript types in `packages/contracts`                                   |
-| Verification        | Vitest, Supertest, Playwright, ESLint, Prettier, GitHub Actions                            |
-
 ```mermaid
 flowchart LR
-    Browser["React browser UI"]
-    API["Express /api/v1"]
-    DB[("MongoDB")]
-    Contracts["Shared Zod contracts"]
-    Browser -->|"Same-origin requests"| API
-    API -->|"Mongoose"| DB
-    Contracts -.-> Browser
-    Contracts -.-> API
+    Browser["Browser"] -->|HTTPS| Proxy["TLS reverse proxy"]
+    Proxy -->|Private HTTP| Express["Express<br/>React UI and REST API"]
+    Express -->|Mongoose| Mongo[("MongoDB")]
 ```
 
-In development, Vite serves `apps/web` and forwards `/api` to `apps/api`. In production, an HTTPS reverse proxy fronts a private Express listener that serves the compiled web app and API on one origin. [Architecture](docs/ARCHITECTURE.md)
+The diagram shows the production topology. Express serves the React application and `/api/v1` on one origin. In development, Vite serves the UI and proxies `/api` to the loopback Express listener. Both workspaces use shared Zod contracts. [Component architecture](docs/ARCHITECTURE.md#components) · [API contract](docs/API_CONTRACT.md)
+
+| Path                                   | Contents                                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `apps/web`                             | React, TypeScript, Vite, React Router, Tailwind CSS, Lucide, and Recharts                 |
+| `apps/api`                             | Node.js, Express, Helmet, express-session, Argon2id, Mongoose, and Vitest/Supertest tests |
+| `packages/contracts`                   | Zod schemas and shared TypeScript types                                                   |
+| `tests/e2e`, `tests/acceptance`        | Playwright regression and standalone acceptance checks                                    |
+| `scripts`, `.github/workflows`, `docs` | Operator commands, CI configuration, and project evidence                                 |
+
+### Security and concurrency
+
+Sign-in uses Argon2id and revocable MongoDB-backed sessions with a fixed eight-hour lifetime. Production uses a Secure, HttpOnly, host-only cookie. The API checks the current role, assignment ownership, exact request origin, and session-bound CSRF token where required. Existing incident writes use a strong `ETag` in `If-Match`. One atomic MongoDB write applies the mutation, increments the version, and appends a timeline event. A stale write is rejected without appending an event. Soft-removed records stay in MongoDB and disappear from operational views and metrics. [Authentication flow](docs/ARCHITECTURE.md#authentication-and-authorization) · [Conditional write flow](docs/API_CONTRACT.md#concurrency-and-error-mapping)
 
 ## Local setup
 
-- **Node.js 22.17.1 or later in the 22.x line** and **npm 10.9.2 or later in the 10.x line**. Local verification used Node.js 22.17.1 and npm 10.9.2.
-- **MongoDB 8.0** is the supported standalone baseline. Start it on `127.0.0.1:27017` for the commands below. Local regression also ran against MongoDB 8.2.5.
-- **Windows PowerShell 5.1 or later** for the setup and masked provisioning commands. Use installed Microsoft Edge for the Windows browser suite.
+Use **Node.js 22.17.1 or newer in 22.x**, **npm 10.9.2 or newer in 10.x**, and **MongoDB 8.0** on `127.0.0.1:27017`. The commands below use Windows PowerShell 5.1 or newer. The Windows browser suite uses installed Microsoft Edge.
 
-From the repository root, initialize project-local caches and temporary directories, install the locked dependencies, and create the local configuration files if needed.
+From the repository root, install from the lockfile and configure the local API and test environment. The commands preserve any existing `.env` files.
 
 ```powershell
 & .\scripts\Initialize-OpsTrack.ps1
@@ -75,43 +94,33 @@ if (-not (Test-Path -LiteralPath '.env')) {
 }
 ```
 
-### Environment configuration
+| Setting                          | Purpose                                                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `HOST`, `PORT`       | API runtime and listener. The development template binds to `127.0.0.1:4000`.                                    |
+| `APP_ORIGIN`                     | Exact browser origin. Use `http://127.0.0.1:5173` with Vite.                                                     |
+| `MONGODB_URI`, `MONGODB_DB_NAME` | MongoDB server and database. Development requires `opstrack_dev`.                                                |
+| `SESSION_SECRET`                 | A private, stable 32-byte random value encoded as base64url.                                                     |
+| `TRUSTED_PROXY_IP`               | Production only. Use the IP of the directly connected HTTPS proxy.                                               |
+| `MONGODB_TEST_URI`               | Database-free loopback URI in the root test configuration. Test fixtures allocate and clean their own databases. |
 
-| Setting                          | Local configuration and purpose                                                                                                              |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`, `HOST`, `PORT`       | The API template uses `development` and binds Express to `127.0.0.1:4000`.                                                                   |
-| `APP_ORIGIN`                     | Use `http://127.0.0.1:5173` for Vite. Browser mutations must use the exact configured origin.                                                |
-| `MONGODB_URI`, `MONGODB_DB_NAME` | Select the MongoDB server and database in the API template. Development requires `opstrack_dev`. Use a local instance allocated to OpsTrack. |
-| `SESSION_SECRET`                 | Required 32 random bytes encoded as base64url. Keep the generated value private and stable across restarts.                                  |
-| `TRUSTED_PROXY_IP`               | Production only. Set it to the directly connected HTTPS reverse proxy’s IP.                                                                  |
-| `MONGODB_TEST_URI`               | Set in the root test template. Use a database-free loopback URI. Test runners allocate their own guarded database names.                     |
+Local `.env` files are Git-ignored. [API environment template](apps/api/.env.example) · [Test environment template](.env.example)
 
-The project ignores local `.env` files. Use the checked-in templates to review settings. [API template](apps/api/.env.example) · [Test template](.env.example)
+### Provision accounts
 
-### Provision accounts and try a workflow
-
-Use the demo flags against the dedicated local OpsTrack development database. Demo provisioning requires a non-production configuration and a database-free loopback MongoDB URI. The script creates `demo.admin@example.test` and `demo.member@example.test`. Enter a password at each masked prompt. The script requires at least 12 Unicode characters and at most 128 UTF-8 bytes. Provisioning is create-only.
+Use the operator script against the intended database. Demo mode requires a loopback MongoDB URI and a development or test configuration. It creates `demo.admin@example.test` and `demo.member@example.test` with passwords you enter at masked prompts. Passwords require at least 12 Unicode code points and at most 128 UTF-8 bytes. Provisioning is create-only.
 
 ```powershell
 & .\scripts\Provision-OpsTrackUser.ps1 -Demo -Role admin
 & .\scripts\Provision-OpsTrackUser.ps1 -Demo -Role member
 ```
 
-For custom local accounts, use the same script with `-Role`, `-Email`, and `-DisplayName` in place of `-Demo`.
+For individually provisioned accounts, omit `-Demo` and supply `-Role`, `-Email`, and `-DisplayName`. Use the masked prompt for the password in every environment.
 
-1. Start development mode and sign in as the demo administrator. In **Services**, add fictional entries such as **Edge Gateway** and **Telemetry Pipeline**.
-2. Sign out and sign in as the demo member. Report a **SEV2** staging incident for **Edge Gateway**, then claim it, investigate, and resolve it with notes. Reopen and resolve again to see the previous resolution. Close it to finish the workflow.
-3. Add another synthetic report and leave it Open. Review the incident filters, activity timeline, and dashboard. Sign back in as the administrator to demonstrate service renaming or soft removal.
+### Run in development or behind HTTPS
 
-### Run locally or behind HTTPS
+Run `npm run dev` and open `http://127.0.0.1:5173`. The public `/status` page reports API liveness and database readiness. Sign in as the administrator to add a service, then sign in as the member to report, claim, investigate, and resolve an incident. Reopen and resolve it again to see the previous resolution in context.
 
-For local development, run from the repository root and open `http://127.0.0.1:5173`. The public `/status` page shows API liveness and MongoDB readiness.
-
-```powershell
-npm run dev
-```
-
-For a production build, configure the API process with `NODE_ENV=production`, its exact public HTTPS `APP_ORIGIN`, the direct proxy’s `TRUSTED_PROXY_IP`, a stable `SESSION_SECRET`, and MongoDB settings for a distinct deployment database. Keep the Express listener private and have the proxy overwrite client-supplied forwarding headers. Route the web UI and API through that HTTPS origin.
+For production, set the API environment to `NODE_ENV=production` with the exact HTTPS `APP_ORIGIN`, the direct proxy’s `TRUSTED_PROXY_IP`, a stable secret, and a separate deployment database. Keep the Express listener private and configure the proxy to overwrite forwarding headers. Run the production commands from the repository root. [Deployment boundaries](docs/ARCHITECTURE.md#topology-and-repository)
 
 ```powershell
 npm run build
@@ -120,7 +129,7 @@ npm start
 
 ## Testing and continuous integration
 
-Run from the repository root after setting up MongoDB. On Windows, run the initializer in the same PowerShell session.
+Initialize the shell and start MongoDB as described above. Run the backend and browser commands with their respective environments. If you set `NODE_ENV=test` for Vitest, clear it before the Playwright command so that Vite builds the production web bundle.
 
 ```powershell
 npm run typecheck
@@ -131,45 +140,36 @@ npm test
 npm run test:e2e
 ```
 
-`npm test` runs the Vitest unit and Supertest API integration suites. `npm run test:e2e` uses the compiled web bundle and real Express routes in test mode. Both suites use synthetic accounts and generated `opstrack_test_*` databases that they clean up. Playwright defaults to installed Edge on Windows and managed Chromium on Linux. The test plan lists the Linux browser installation command. [Test plan](docs/TEST_PLAN.md)
+The final local candidate passed **97 Vitest tests**, **55 Playwright tests in Edge**, and **one compiled HTTPS restart smoke**. A separate loopback performance probe used 600 incidents, 12 services, and 202 measured requests. The default incident-list p95 was **25.21 ms** and dashboard p95 was **8.54 ms**, with zero unexpected workload errors. [Consolidated test report](docs/TEST_REPORT.md)
 
-GitHub Actions runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. The Ubuntu job installs locked dependencies and Playwright Chromium, checks quality and the build, and runs both suites with a dedicated MongoDB service. Failed browser cases can upload screenshots for seven days. The workflow configuration was verified locally. **Hosted CI execution and clean-checkout verification are pending.** [Workflow](.github/workflows/ci.yml)
-
-**Recorded local results.** 85/85 backend tests passed. The latest full Edge run passed 40/41. After a test-only locator correction, targeted reruns passed all three affected cases, providing passing evidence for 41/41 cases. The compiled operator walkthrough and production HTTPS smoke also passed. [Phase 10 results](CODEX_PROGRESS.md#phase-10--comprehensive-qa-and-ci) · [HTTPS smoke](CODEX_PROGRESS.md#phase-09b--independent-review-verification-and-defect-correction)
-
-## Security and data integrity
-
-- MongoDB stores revocable sessions with a fixed eight-hour lifetime. Production uses a Secure, HttpOnly, host-only cookie. Passwords are hashed with Argon2id.
-- Exact-origin checks and session-bound CSRF tokens protect authenticated mutations. Login uses an origin check and a dedicated intent header. Express validates input and enforces roles and ownership on the server.
-- Strong ETags and `If-Match` protect existing incidents from conflicting updates. MongoDB commits the incident change, version increment, and timeline event in one document write.
-- Admin soft removal hides the incident from operational views and metrics while retaining the record in MongoDB.
+GitHub Actions is configured to run sequential quality checks, the build, and both suites on Ubuntu with isolated MongoDB and managed Chromium. Hosted execution and clean-checkout verification are pending. [Local and CI test plan](docs/TEST_PLAN.md#continuous-integration) · [Workflow configuration](.github/workflows/ci.yml)
 
 ## Code0 experience
 
-Four activities from the Code0 VS Code extension were independently verified. Regular Codex CLI handled the main implementation, review corrections, and test execution.
+Four genuine activities were completed in the Code0 VS Code extension. Regular Codex CLI handled implementation beyond Code0’s contributed contract, independent verification, and corrections.
 
-| Task                                     | Code0 contribution                                                                                                                                                                | Independent verification and outcome                                                                                                                                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture planning                    | Proposed the single-team MERN layout, shared contracts, session controls, and atomic incident writes.                                                                             | Phase 02B checked the proposal against the agreed lifecycle and runtime constraints. The architecture adopted the topology and refined session and concurrency rules.                                                |
-| Core API planning and partial contract   | Supplied a catalog and incident plan and wrote the initial shared service schema and export. The candidate reported that Auto and Normal modes failed to write the service model. | Phase 05B verified the starting contract and exercised normalization, stable references, and concurrency in isolated MongoDB. The shared contract was retained and refined. Regular Codex CLI completed the backend. |
-| Frontend workflow design                 | Reviewed pagination, login return paths, local drafts, ETags, and request handling in read-only mode.                                                                             | Regular Codex CLI checked the baseline and implemented and tested filtered navigation, conditional updates, and explicit recovery for uncertain writes.                                                              |
-| Security and production readiness review | Reviewed chart failure handling, removal feedback, report draft navigation, and the production CSP verification gap in read-only mode.                                            | Regular Codex CLI reproduced the three UI issues in Edge, implemented fixes, and verified them with browser tests and a compiled HTTPS smoke.                                                                        |
+| Activity                                           | Code0 contribution                                                                                                                                                   | Independent verification                                                                                               |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Architecture planning                              | Proposed the MERN workspace, shared contracts, session controls, and atomic updates.                                                                                 | Checked the design against the agreed lifecycle and runtime constraints.                                               |
+| Core API planning and partial contract             | Supplied the service and incident plan and wrote the initial shared service schema and export. The candidate reported two unsuccessful service model write attempts. | Retained and refined the contract and verified catalog uniqueness, stable references, and write races against MongoDB. |
+| Read-only frontend workflow review                 | Reviewed pagination, return paths, drafts, ETags, and request recovery.                                                                                              | Implemented and exercised filtered navigation, conditional writes, and explicit recovery in Edge.                      |
+| Read-only security and production readiness review | Identified chart containment, removal feedback, draft navigation, and CSP verification gaps.                                                                         | Reproduced three UI issues and verified the fixes with Edge and a compiled HTTPS smoke.                                |
 
 [Detailed Code0 evidence](docs/CODE0_USAGE.md)
 
-## Known limitations
+## Known limitations and future scope
 
-- **Single-team MVP.** Incidents are reported by people. Live infrastructure monitoring and alert ingestion are outside the scope.
-- **Bounded history.** Each incident retains its latest 100 activity events and its latest previous resolution. Admin soft removal has no restore screen.
-- **Browsing and drafts.** Concurrent changes can shift records between offset-based pages. Drafts live in the open form. Incident conflict recovery retains edits, and the report’s explicit Back action prompts before discarding. Reload, other navigation, or session expiry can clear a draft.
-- **Dashboard semantics.** The seven UTC dates reflect each visible incident’s current resolution. Reopening or removing an incident can change a past count. Mean resolution time runs from original report to current resolution. Separate reads can show concurrent changes at different points in time.
-- **Single-process throttling.** Login rate-limit counters are in memory and reset on restart.
-- **Recorded build and audit findings.** The build passes with two Rollup warnings about Zod annotations. The latest audit found zero production dependency vulnerabilities and two moderate development-tool findings in the ESLint/minimatch chain. [Recorded checks](CODEX_PROGRESS.md#phase-10--comprehensive-qa-and-ci)
+- OpsTrack serves one team and one API process. Alert ingestion, team isolation, and shared rate-limit storage would require additional work.
+- Each incident retains the latest 100 events and one previous resolution. Admin removals have no restore screen.
+- Offset pagination can shift as other users update records. Drafts stay in the open form and may be lost on reload or navigation.
+- Dashboard trends reflect current resolutions across UTC dates. Reopening or removing a record can change a previous date’s count, and separate reads can observe different committed states.
+
+[Architecture limitations](docs/ARCHITECTURE.md#known-limitations) · [Acceptance limits and remaining gates](docs/TEST_REPORT.md#limitations-and-release-gates)
 
 ## Supporting documentation
 
-- [Requirements and workflows](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md)
-- [API contract](docs/API_CONTRACT.md) · [Test plan](docs/TEST_PLAN.md)
+- [Requirements and workflows](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [API contract](docs/API_CONTRACT.md)
+- [Test plan](docs/TEST_PLAN.md) · [Acceptance plan](docs/ACCEPTANCE_TEST_PLAN.md) · [Consolidated test report](docs/TEST_REPORT.md)
 - [Code0 evidence](docs/CODE0_USAGE.md) · [Progress log](CODEX_PROGRESS.md) · [Assessment checklist](ASSESSMENT_CHECKLIST.md)
 
 ## Author

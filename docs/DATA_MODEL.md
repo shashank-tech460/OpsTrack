@@ -4,6 +4,46 @@ Store ObjectIds as ObjectIds and times as BSON dates. Serialize IDs as lowercase
 
 ## Collections and indexes
 
+~~~mermaid
+erDiagram
+    USERS ||..o{ SESSIONS : authenticates
+    USERS ||..o{ SERVICES : creates
+    USERS ||..o{ INCIDENTS : reports
+    USERS |o..o{ INCIDENTS : owns
+    SERVICES ||..o{ INCIDENTS : classifies
+    USERS {
+        ObjectId _id PK
+        string email
+        string role
+        boolean active
+    }
+    SESSIONS {
+        ObjectId _id PK
+        ObjectId userId
+        string tokenDigest
+        Date expiresAt
+    }
+    SERVICES {
+        ObjectId _id PK
+        ObjectId createdBy
+        string name
+        string nameKey
+    }
+    INCIDENTS {
+        ObjectId _id PK
+        ObjectId serviceId
+        ObjectId createdBy
+        ObjectId assigneeId "Nullable"
+        int version
+        Date deletedAt "Nullable"
+        object resolution "Embedded"
+        object previousResolution "Embedded"
+        array timeline "Embedded events, latest 100"
+    }
+~~~
+
+The diagram shows four MongoDB collections and selected fields. Dashed relationships indicate ObjectId references maintained by the application. The `owns` relationship is the optional assignment. Timeline events live inside the incident document, and event actors, resolution authors, and the operator who soft-removes a record reference users.
+
 | Collection | Fields and constraints | Indexes |
 | --- | --- | --- |
 | `users` | `_id`, `email` (trimmed, lowercased, valid email, at most 254 characters), `displayName` (trimmed, 1–80), `passwordHash` (encoded algorithm, parameters, salt and digest), `role` (`member` or `admin`), `active` (boolean, default true), `createdAt` (server date). Keep users and display names stable for historical references. | Unique `email` |
@@ -44,7 +84,7 @@ Service names can change. Incidents store the service ID only and the client res
 | Resolved | — | Reopen | — | Allow |
 | Closed | — | — | — | — |
 
-Create always starts Open. Resolving sets the current resolution using a single server timestamp. Reopening copies the current resolution into `previousResolution` and the event payload, then clears `resolution`. Closing sets `closedAt` and keeps the current resolution. Closed is terminal for workflow, edits, and assignment. Admin soft deletion only changes deletion metadata, version, update time, and audit history.
+Create always starts Open. Resolving sets the current resolution using a single server timestamp. Reopening copies the current resolution into `previousResolution` and the event payload, then clears `resolution`. Closing sets `closedAt` and keeps the current resolution. Closed is terminal for workflow, edits, and assignment. Admin soft deletion only changes deletion metadata, version, update time, and audit history. [Lifecycle diagram](../README.md#incident-lifecycle)
 
 ## Atomic writes and retention
 

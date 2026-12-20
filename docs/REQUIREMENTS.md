@@ -16,7 +16,7 @@ A small operations team needs a shared record of disruptions to cloud services. 
 | R06 | Browsing and dashboard | Users can filter by service, severity, status, and environment, search by title prefix, and paginate in a stable order. The dashboard displays open workload, severity counts, and resolutions across seven UTC calendar days. |
 | R07 | Demonstration | A clean local setup can provision accounts and load clearly synthetic services and incidents. A candidate can demonstrate the incident lifecycle and the member/admin boundary without cloud credentials. |
 
-The retained timeline contains the latest 100 incident changes. The app shows that history is truncated once it reaches that limit and an older event is discarded. It also keeps the most recent prior resolution after reopening, including when its event falls outside the timeline.
+The retained timeline contains the latest 100 incident changes. The app shows that history is truncated once it reaches that limit and an older event is discarded. It also keeps the most recent prior resolution after reopening, including when its event falls outside the timeline. [Lifecycle diagram](../README.md#incident-lifecycle) · [Retention rules](DATA_MODEL.md#atomic-writes-and-retention)
 
 ## User workflows
 
@@ -31,7 +31,7 @@ The retained timeline contains the latest 100 incident changes. The app shows th
 - Validate input at the API boundary. Show useful empty, loading, validation, conflict, and outage states without exposing internal errors or credentials.
 - Use semantic form labels and keyboard-operable controls. Make severity and status understandable from text as well as color.
 - Run locally against the existing standalone MongoDB installation. Keep application test data separate from development data.
-- Prioritize the end-to-end incident workflow, permissions, and tests. Add a lightweight Recharts visualization after the core flows pass. Keep counts readable without a chart.
+- Keep the incident workflow and permission checks available when the dashboard chart cannot load. Provide exact daily counts in a table alongside the Recharts visualization.
 
 ## Scope exclusions
 

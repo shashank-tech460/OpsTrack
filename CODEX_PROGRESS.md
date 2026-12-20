@@ -2,11 +2,10 @@
 
 ## Project overview
 
-OpsTrack is a planned single-team MERN application for tracking cloud incidents from report through resolution. The Phase 02B architecture fixes the MVP workflow, data model, API contract, and verification plan.
+OpsTrack is a single-team MERN application for tracking cloud incidents from report through resolution. The Phase 02B architecture defined the MVP workflow, data model, API contract, and verification plan.
 
 - **Role** — Software Developer Intern at Frigga Cloud Labs
 - **Deadline** — 22 December 2026 at 1:55 PM IST
-- **Workspace** — `D:\Frigga-Assessment`
 - **Phase 00 inspection date** — 19 December 2026
 
 ## Mandatory assessment requirements
@@ -50,7 +49,7 @@ See [ASSESSMENT_CHECKLIST.md](ASSESSMENT_CHECKLIST.md) for verification criteria
 
 | Check | Observed result |
 | --- | --- |
-| Workspace | Confirmed `D:\Frigga-Assessment`. The directory had zero entries, including hidden entries, before these two tracking files were created. |
+| Workspace | Confirmed an empty project directory on D:, including hidden entries, before creating the two tracking files. |
 | Operating system | Windows 11 Home Single Language, 64-bit, version `10.0.26300`, build `26300` |
 | PowerShell | Windows PowerShell `5.1.26100.9818`, Desktop edition |
 | RAM | 2.96 GiB available of 15.69 GiB usable at inspection |
@@ -67,8 +66,8 @@ See [ASSESSMENT_CHECKLIST.md](ASSESSMENT_CHECKLIST.md) for verification criteria
 | MongoDB availability | TCP on `127.0.0.1:27017` connected. `mongosh` returned `1` for `db.adminCommand({ping:1}).ok`. IPv6 loopback `::1:27017` did not connect within the probe timeout. The ping verifies server availability. Application authentication, persistence, and database operations remain pending. |
 | Code0 | `frigga.code0` was absent from the 65 extensions listed by the local VS Code CLI and from the default local extension folder. Version unavailable. Zero activities verified. |
 | GitHub authentication | `gh auth status --hostname github.com --active` exited `0` and reported an active login. Account details and credentials were excluded from the report. |
-| npm cache | Effective path `D:\Clinware-Assessment\cache\npm` via a process-only `npm_config_cache` override. Directory and `_cacache` and `_logs` subdirectories exist. The three top-level entries were counted without reading cache or log contents. |
-| Temporary directory | Effective process `TEMP` and `TMP` point to `D:\Clinware-Assessment\temp`, which exists. User settings point to `%USERPROFILE%\AppData\Local\Temp` and machine settings to `C:\WINDOWS\TEMP`. |
+| npm cache | A process-only `npm_config_cache` override used an existing D-drive cache outside the project. Directory and `_cacache` and `_logs` subdirectories were present. The three top-level entries were counted without reading cache or log contents. |
+| Temporary directory | Process `TEMP` and `TMP` used an existing D-drive directory outside the project. The Windows defaults remained configured at the user and machine levels. |
 | Playwright browser storage | `PLAYWRIGHT_BROWSERS_PATH` was unset in process, user, and machine scopes. The default `%LOCALAPPDATA%\ms-playwright` directory on C: exists with five top-level entries, including browser cache folders `chromium-1234` and `ffmpeg-1011`. Browser launches were outside Phase 00. |
 
 ### Development ports
@@ -91,7 +90,7 @@ Phase 01 set up an isolated local environment, installed the official extension,
 
 ### Environment isolation
 
-Run `& .\scripts\Initialize-OpsTrack.ps1` from the workspace in each PowerShell session that will run project tools. The script uses its own location to find the workspace. The following paths are relative to `D:\Frigga-Assessment` in this table and are set as absolute paths by the script.
+Run `& .\scripts\Initialize-OpsTrack.ps1` from the workspace in each PowerShell session that will run project tools. The script resolves these paths against the repository root and exports absolute paths for the current shell.
 
 | Setting | Local path |
 | --- | --- |
@@ -396,6 +395,14 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 - Verified zero remaining fixture processes and generated MongoDB namespaces, then removed the allocated D-drive phase directories, including profiles, certificate material and test artifacts. The system MongoDB service was still running and reusable caches were retained. G14 stays deferred because backend retention and previous resolution are verified. G13 retains the Phase 11C.4 performance evidence.
 - G15 local release verification passed. Clean-checkout verification and demonstration are pending in **Phase 12A**. Hosted CI, public visibility, public README screenshot checks and the candidate walkthrough remain pending. Assessment stays at **22 verified and six pending**, with **four qualifying Code0 activities**.
 
+### Phase 11D — Final professional GitHub documentation
+
+**Partial pass.** Documentation verification passed. Started from clean `main` at `1de5ee4`, refined the README, added seven implementation-checked Mermaid diagrams and consolidated the release evidence in the test report. The Phase 11C.5 full suites remain the release evidence. [README](README.md) · [Test report](docs/TEST_REPORT.md)
+
+- Rebuilt the production bundle with the two existing Rollup/Zod warnings. Used it in installed Edge 159.0.4402.55 with real compiled Express routes and dedicated loopback MongoDB 8.0.11. The capture used five fictional services and ten seeded incidents, with synthetic timestamps for the seven UTC dates. Visually inspected all ten final PNGs at desktop and mobile widths, including the loaded chart, complete activity timeline and paginated results. The browser captures total 713,276 bytes. [Capture gallery](README.md#application-screenshots)
+- Verified Markdown, internal targets and anchors, PNG references and dimensions, and Git whitespace. Mermaid 11.4.1 parsed and rendered all seven diagrams locally in light and dark themes. GitHub rendering and public README verification remain pending publication. [GitHub Mermaid guidance](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
+- Both capture runs dropped their synthetic databases and stopped their MongoDB, API, and Edge fixtures. The regular MongoDB service was still running. Automatic command approval blocked deletion of the Git-ignored phase scratch directory. The assessment remains **22 verified and six pending**, with **four qualifying Code0 activities**. Clean checkout in Phase 12A, hosted CI, public visibility and media verification, and the candidate walkthrough remain open.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -424,6 +431,7 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 | 11C.3 — Multi-user functional acceptance | Completed · PASS | Closed G06, G10 and G11 with the four-context workflow and focused URL and analytics evidence. |
 | 11C.4 — Resilience, accessibility and performance | Completed · PASS | Closed G07, G12 and G13 with storage fault recovery, targeted Edge accessibility and the bounded local workload. |
 | 11C.5 — Final release regression | Completed · Local PASS | Passed the complete backend and Edge suites, static and build gates, and compiled HTTPS restart smoke. Clean setup belongs to Phase 12A. |
+| 11D — Final professional GitHub documentation | Partial pass | Verified the README, ten final screenshots, seven diagrams, and test report. Ignored scratch directory cleanup is pending. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks

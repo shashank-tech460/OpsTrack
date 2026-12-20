@@ -2,22 +2,7 @@
 
 ## Topology and repository
 
-~~~mermaid
-flowchart LR
-    Browser["Browser / React UI"]
-    Vite["Vite dev server / same-origin API proxy"]
-    API["Express / REST, sessions, authorization"]
-    DB[("Standalone MongoDB")]
-    Contracts["Shared Zod contracts"]
-    Browser -->|"Development: UI and /api"| Vite
-    Vite -->|"/api"| API
-    Browser -->|"Production HTTPS: UI and /api"| API
-    API -->|"Queries and single-document writes"| DB
-    Contracts -. "Input and DTO types" .-> Browser
-    Contracts -. "Request validation" .-> API
-~~~
-
-Production uses a single origin with Express serving the built UI and API. If a TLS proxy terminates HTTPS, configure trust only for the actual proxy hop and keep the Node listener private. Development binds Vite and Express to loopback. Use `http://127.0.0.1:5173` as the browser origin and proxy `/api` to `127.0.0.1:4000`. Configure an exact `APP_ORIGIN` per environment and disable cross-origin API access.
+Production uses a single HTTPS origin. A trusted TLS reverse proxy fronts the private Express listener, which serves the built UI and API. Development binds Vite and Express to loopback. Use `http://127.0.0.1:5173` as the browser origin and proxy `/api` to `127.0.0.1:4000`. Configure an exact `APP_ORIGIN` per environment. [Production topology diagram](../README.md#stack-and-architecture)
 
 | Path | Responsibility |
 | --- | --- |
@@ -33,14 +18,72 @@ Use npm workspaces and a root lockfile. React owns navigation and view states. E
 
 An incident records the affected environment as `production`, `staging`, or `development`. Clients can edit and filter by that field. The API process continues to use `NODE_ENV` for runtime settings.
 
+### Components
+
+~~~mermaid
+flowchart TB
+    subgraph Web["React workspace"]
+        Routes["React Router and workspace shell"]
+        Auth["Session context and route guards"]
+        Screens["Dashboard, incidents, and services"]
+        Client["Same-origin API client"]
+        Routes --> Auth
+        Auth --> Screens
+        Auth --> Client
+        Screens --> Client
+    end
+    subgraph API["Express API"]
+        Guards["Transport, origin, session, CSRF, and role guards"]
+        Routers["Auth, dashboard, incident, and service routers"]
+        Domain["Workflow rules, queries, and DTOs"]
+        Models["Mongoose models and session store"]
+        Guards --> Routers
+        Routers --> Domain
+        Domain --> Models
+    end
+    Client -->|"REST /api/v1"| Guards
+    Models --> Mongo[("MongoDB")]
+    Contracts["Shared Zod schemas and TypeScript types"]
+    Contracts -.-> Client
+    Contracts -.-> Routers
+~~~
+
 ## Authentication and authorization
 
 - Accounts are created by a local operator command with explicit member/admin role and a masked password prompt. Operate it against the selected OpsTrack database. Require a unique normalized email and refuse duplicate creation. No default credentials, public registration, or HTTP admin provisioning. Synthetic seed data may create demo accounts only in an explicitly selected development or test database, using operator-provided passwords.
-- Prefer Argon2id with at least 19 MiB, two iterations, and one lane. Check the selected package on Windows x64 and Node.js 22.17.1 at implementation start with an install, hash, and verify smoke test. The upstream package documents x64 Windows prebuilt binaries. If the smoke test fails, choose asynchronous Node `crypto.scrypt` for the build with `N=2^17`, `r=8`, `p=1`, at least 16 random salt bytes, a 64-byte derived key, and `maxmem=256 MiB`. Store the algorithm and parameters with the digest and compare equal-length scrypt results with `timingSafeEqual`. Choose the write algorithm before provisioning accounts. Fail explicitly on unsupported stored formats. [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [node-argon2 binaries](https://github.com/ranisalt/node-argon2#prebuilt-binaries), [Node.js scrypt API](https://nodejs.org/download/release/v22.17.1/docs/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback)
+- Passwords use Argon2id with 19 MiB of memory, two iterations, and one lane. The stored encoded hash carries its parameters and salt. The native package passed install, hash, and verification checks on Windows x64 with Node.js 22.17.1. [Password implementation](../apps/api/src/password.ts) · [Foundation verification](../CODEX_PROGRESS.md#phase-03--project-scaffolding-and-technical-foundation)
 - Regenerate a fresh random 32-byte opaque ID on sign-in. Express-session signs it with the configured 32-byte secret and stores it in the cookie. The MongoDB adapter stores its SHA-256 digest and the session metadata using the existing database connection. A session has a fixed eight-hour lifetime with no sliding renewal. Check expiry on each authenticated request and load the current active user and role. Logout deletes the current session record and clears its cookie. Disabling a user blocks future authenticated requests. An operator that re-enables a user must first revoke that user's existing sessions. Requests already authorized may finish during concurrent revocation. MongoDB TTL removes expired rows eventually. [Express session middleware](https://expressjs.com/en/resources/middleware/session/), [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [MongoDB TTL indexes](https://www.mongodb.com/docs/manual/core/index-ttl/)
 - Set `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`, and an eight-hour lifetime. Use `opstrack_sid` on HTTP loopback in development and `__Host-opstrack_sid` with `Secure` in HTTPS production. Production trusts forwarding headers only from the immediate peer configured by `TRUSTED_PROXY_IP`. The HTTPS proxy must overwrite incoming forwarding headers. Logout clears the cookie with matching scope and flags. Serve API responses with `Cache-Control: no-store`. [Express proxy settings](https://expressjs.com/en/guide/behind-proxies/)
 - Require the exact configured `Origin` on all unsafe API requests, including login. Login additionally requires a fixed `X-OpsTrack-Intent: login` header and JSON, to prevent form-based login CSRF. Reject login with a valid authenticated session with `409 ALREADY_AUTHENTICATED`. For every authenticated mutation, require `X-CSRF-Token` matching a separate session-bound random 32-byte token. Return it only with login and `GET /auth/me`, keep it in frontend memory, and regenerate it on each new session. Logout or expiry invalidates it with the session. Keep safe methods read-only. [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
-- Members and admins can view records, report and update active incidents, claim unassigned incidents for themselves, release their own assignments, and run lifecycle transitions. Admins may also release someone else's assignment, create or rename services, and soft-delete incidents including erroneous closed records. Closed incidents reject workflow and assignment changes. Authorization uses the server-side role on each request.
+- Members and admins can view records, report and edit non-closed incidents, claim unassigned incidents for themselves, release their own assignments, and run permitted lifecycle transitions. Admins may also release someone else's assignment, create or rename services, and soft-delete incidents including erroneous closed records. Closed incidents reject edits, workflow transitions, and assignment changes. Authorization uses the server-side role on each request.
+
+~~~mermaid
+sequenceDiagram
+    participant B as Browser and React
+    participant A as Express API
+    participant M as MongoDB
+    B->>A: POST /auth/login<br/>Exact Origin, login intent, JSON credentials
+    A->>M: Read active user by normalized email
+    M-->>A: User and Argon2id hash
+    Note over A,M: Verify credentials and regenerate the session ID
+    A->>M: Store session metadata and token digest
+    A-->>B: Signed HttpOnly cookie<br/>User, CSRF token, and expiry
+    Note over B,A: Keep the CSRF token in React memory
+    B->>A: GET /auth/me with cookie on reload
+    A->>M: Check expiry, active user, and role
+    A-->>B: Return current user, CSRF token, and fixed expiry
+    B->>A: Mutation<br/>Cookie, exact Origin, X-CSRF-Token
+    A->>M: Load session and current active user
+    alt Current session, valid origin and token, and permitted operation
+        A->>M: Apply authorized mutation
+        A-->>B: Return the operation result
+    else Authentication or permission check fails
+        A-->>B: Reject with 401 or 403
+    end
+    B->>A: POST /auth/logout<br/>Cookie, exact Origin, X-CSRF-Token
+    A->>M: Revoke the current session after validation
+    A-->>B: 204 and clear the cookie
+~~~
 
 ## Security boundaries and failure handling
 

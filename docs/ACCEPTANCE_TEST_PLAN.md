@@ -4,6 +4,8 @@
 
 Review baseline `c5f2fe9` on `main`. The [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md), [REST contract](API_CONTRACT.md), [test plan](TEST_PLAN.md), and [assessment checklist](../ASSESSMENT_CHECKLIST.md) define the scope.
 
+The [consolidated test report](TEST_REPORT.md) summarizes the completed local release checks and the remaining gates.
+
 | Layer | Discovered cases | Passing evidence |
 | --- | --- | --- |
 | Vitest contracts and rules | Contracts 5, incident rules 6, password 1 | Phase 10 backend baseline and Phase 11B.2C contract subset 5/5 |
