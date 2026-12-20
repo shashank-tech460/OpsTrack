@@ -344,6 +344,17 @@ The shared contract spec passed **5/5**. TypeScript, ESLint, Prettier, the produ
 
 **Remaining acceptance** — All targeted findings, including optional f17, are addressed. Assessment status is **22 verified, six pending** with **four qualifying Code0 activities**. Screenshot refresh, full backend and browser regressions, hosted CI, clean-checkout verification, public checks, and the candidate walkthrough follow in system acceptance.
 
+### Phase 11C.1 — Requirements traceability and acceptance coverage
+
+**Outcome — Analysis complete.** Reviewed `c5f2fe9` against R01–R07, the supporting contracts and quality criteria, the actual test assertions, and prior Edge, MongoDB and HTTPS evidence. Discovery found **85 Vitest cases in ten files** and **51 Playwright cases in eight files**. The latest evidence remains **85/85** from the last full backend run, **30/30** focused Edge cases and **5/5** shared contract cases from Phase 11B.2C. Discovery did not run test cases or allocate databases.
+
+- Created the [final system acceptance test plan](docs/ACCEPTANCE_TEST_PLAN.md). It traces all seven MVP criteria, describes the remaining assertion gaps, and reserves both uninterrupted regression suites for 11C.5.
+- **P0** — Verify the login window and successful-request accounting, the concurrent credential-check cap, effective source identity at the trusted proxy, compiled HTTPS session behavior across restart, and text-only rendering of stored incident/service content.
+- **P1** — Add one integrated visitor/admin/two-member workflow and verify core database outage behavior beyond the existing auth-store fixture. Finish clean-checkout, release-regression and hosted evidence at the appropriate gates.
+- **P2/P3** — Add selective input/URL and dashboard measured-zero boundaries, targeted accessibility checks, and a bounded 600-incident local workload. The truncation-banner check is optional. The API contract’s UTF-16 wording conflicts with the observed Zod code-point length behavior. The next contract boundary checks will confirm scope before correcting the wording.
+
+The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi-user functional E2E, 11C.4 to resilience/accessibility/performance, and 11C.5 to confirmed defects and complete release regression. Assessment remains **22 verified and six pending** with **four qualifying Code0 activities**. Hosted CI, public evidence and candidate sign-off remain Phase 12 gates. This phase changed only the plan and this log.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -367,6 +378,11 @@ The shared contract spec passed **5/5**. TypeScript, ESLint, Prettier, the produ
 | 11B.2A — Priority UI defects and shared foundations | Completed · Local PASS | Fixed f1–f5 and implemented the shared control and dialog subset of f10. |
 | 11B.2B — Dashboard, charts, workspace and sign-in | Completed · Local PASS | Addressed f8, f11, f14, f16 and f18. |
 | 11B.2C — Incident and service refinements | Completed · Local PASS | Addressed f6, f7, f9, remaining f10, f12, f13, f15 and f17. |
+| 11C.1 — Requirements traceability and acceptance coverage | Completed | Mapped MVP criteria to current assertions and prioritized test gaps. |
+| 11C.2 — Authentication, security and API acceptance | Planned | Verify production boundaries and fill targeted API/security gaps. |
+| 11C.3 — Multi-user functional acceptance | Planned | Run the integrated four-context workflow and focused browser checks. |
+| 11C.4 — Resilience, accessibility and performance | Planned | Verify dependency failures and targeted access, and measure bounded local workloads. |
+| 11C.5 — Confirmed defects and release regression | Planned | Correct confirmed defects, run full local gates and verify clean setup. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
