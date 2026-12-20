@@ -137,7 +137,7 @@ export function IncidentFilters({
             </option>
           ))}
         </SelectField>
-        <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-x-2 gap-y-4 min-[22.5rem]:grid-cols-[1.15fr_1fr] sm:col-span-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-x-2 gap-y-4 min-[22.5rem]:grid-cols-[1.3fr_1fr] sm:col-span-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <SelectField
             id="filter-status"
             label="Status"

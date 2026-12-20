@@ -142,7 +142,8 @@ test('contains a blocked chart chunk while preserving metrics, exact counts and 
     dashboardWindowDays - 1,
   );
   await page.getByRole('link', { name: 'Incidents', exact: true }).press('Enter');
-  await expect(page.getByRole('heading', { name: 'Incidents' })).toBeFocused();
+  await expect(page).toHaveURL('/incidents');
+  await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeFocused();
   await expect(page.getByRole('link', { name: incident.title })).toBeVisible();
 });
 

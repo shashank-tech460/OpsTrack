@@ -37,6 +37,12 @@ export function ServiceDialog({
     input.current?.focus();
   }, []);
 
+  function dismiss() {
+    if (submitting.current) return;
+    dialog.current?.close();
+    onClose(Boolean(uncertain));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || uncertain) return;
@@ -74,9 +80,9 @@ export function ServiceDialog({
     <dialog
       ref={dialog}
       aria-labelledby="service-dialog-title"
-      onClose={() => onClose(Boolean(uncertain))}
       onCancel={(event) => {
-        if (submitting.current) event.preventDefault();
+        event.preventDefault();
+        dismiss();
       }}
       className="dialog-panel max-w-md"
     >
@@ -107,7 +113,7 @@ export function ServiceDialog({
           readOnly={pending}
         />
         <div className="flex flex-wrap justify-end gap-2 pt-2">
-          <Button variant="secondary" disabled={pending} onClick={() => dialog.current?.close()}>
+          <Button variant="secondary" disabled={pending} onClick={dismiss}>
             {uncertain ? 'Close and refresh' : 'Cancel'}
           </Button>
           <Button type="submit" disabled={pending || Boolean(uncertain)}>
