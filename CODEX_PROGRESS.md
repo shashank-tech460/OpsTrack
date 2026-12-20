@@ -434,6 +434,12 @@ Correction `3e841a8618bb7e97369e896c249c248d3a6172d7` waits for the incident rou
 
 Hosted GitHub Actions passed on the corrected release. `npm ci`, TypeScript, ESLint, Prettier, production build and MongoDB readiness all passed. Vitest reported **96 passed and one Windows-only provisioning test skipped** across 11 files. Managed Chromium passed **55 of 55**. The verification documentation push triggers a separate hosted run for its exact revision. [Passing hosted run](https://github.com/shashank-tech460/OpsTrack/actions/runs/50677767247) · [Workflow runs on main](https://github.com/shashank-tech460/OpsTrack/actions/workflows/ci.yml?query=branch%3Amain)
 
+### Phase 12C — Final assessment completion
+
+The candidate self-confirmed completion of the independent project-understanding walkthrough. A28 records that self-confirmation as its completion evidence. The checklist is **28 of 28 complete**, with 27 verified criteria and one candidate-confirmed criterion. Assessment email submission remains pending. [Assessment checklist](ASSESSMENT_CHECKLIST.md)
+
+Verified clean `main` at `e66620e58f4245828181ddfad3d82064c98c08e5` against the public GitHub origin. The baseline hosted workflow passed, including 96 backend tests, one expected Windows-only skip, and all 55 Chromium tests. The Phase 12C documentation commit triggers a hosted run for its own revision. [Baseline hosted run](https://github.com/shashank-tech460/OpsTrack/actions/runs/50678222650) · [Workflow runs on main](https://github.com/shashank-tech460/OpsTrack/actions/workflows/ci.yml?query=branch%3Amain)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -465,7 +471,8 @@ Hosted GitHub Actions passed on the corrected release. `npm ci`, TypeScript, ESL
 | 11D — Final professional GitHub documentation | Partial pass | Verified the README, ten final screenshots, seven diagrams, and test report. Ignored scratch directory cleanup is pending. |
 | 12A — Essential release reproducibility | Completed · PARTIAL PASS | Verified fresh setup and focused acceptance. Automatic command review blocked temporary checkout deletion. |
 | 12B — Public GitHub release and hosted CI | Completed · PASS | Published noreply history, verified public documentation and media, and passed hosted CI on the corrected release. |
-| Candidate walkthrough and assessment email | Pending | Verify independent understanding and submit the assessment. |
+| 12C — Final assessment completion | Completed | Recorded the candidate-confirmed walkthrough and checked all 28 criteria for completeness. |
+| Assessment email | Pending | Candidate submission. |
 
 ## Known blockers and risks
 
@@ -481,4 +488,4 @@ Hosted GitHub Actions passed on the corrected release. `npm ci`, TypeScript, ESL
 
 ## Remaining assessment gates
 
-The candidate walkthrough and assessment email submission remain pending.
+Assessment email submission remains pending.

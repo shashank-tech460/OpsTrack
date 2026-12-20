@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Twenty-seven criteria are verified and one is pending. Phase 12A verified clean-checkout setup. Phase 12B verified the public repository, all ten README screenshots, and hosted CI on the corrected release. Four qualifying Code0 activities are verified. The candidate walkthrough and assessment email submission remain pending. [Phase 12B results](CODEX_PROGRESS.md#phase-12b--public-github-release-and-hosted-ci) · [Test report](docs/TEST_REPORT.md)
+All 28 criteria are complete. A01–A27 are verified, and A28 is complete on the candidate’s self-confirmation. Four qualifying Code0 activities are verified. Assessment email submission remains pending. [Phase 12C results](CODEX_PROGRESS.md#phase-12c--final-assessment-completion) · [Test report](docs/TEST_REPORT.md)
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -33,4 +33,4 @@ Twenty-seven criteria are verified and one is pending. Phase 12A verified clean-
 | A25 | README run instructions | Verified the documented demo provisioning commands and `npm run dev` against a dedicated MongoDB 8.0 instance. The admin created a service, and the member reported, claimed, investigated, resolved, reopened, and closed an incident. Edge verified the persisted history after reload. [Local setup](README.md#local-setup), [Phase 11 results](CODEX_PROGRESS.md#phase-11--final-documentation-and-visual-polish) | Verified |
 | A26 | README screenshots or demo | All ten screenshot links in the public README returned PNG images without authentication. Both inline previews decoded and displayed in Edge, including the expanded mobile preview. [Public screenshot gallery](https://github.com/shashank-tech460/OpsTrack#application-screenshots) | Verified |
 | A27 | README Code0 experience | The README describes four actual Code0 activities, their independent verification and outcomes, the reported editor failures, and the regular Codex CLI implementation boundary. [README Code0 experience](README.md#code0-experience), [detailed evidence](docs/CODE0_USAGE.md) | Verified |
-| A28 | Candidate understands and can explain the implementation | In a walkthrough, have the candidate trace a request from browser to database, explain validation and error handling, describe key decisions and limitations, and explain how they verified Code0 contributions. | Pending |
+| A28 | Candidate understands and can explain the implementation | The walkthrough criterion covers tracing a request from browser to database, validation and error handling, key decisions and limitations, and verification of Code0 contributions. The candidate self-confirmed completion of the independent project-understanding walkthrough. [Phase 12C record](CODEX_PROGRESS.md#phase-12c--final-assessment-completion) | Candidate-confirmed |
