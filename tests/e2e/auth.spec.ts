@@ -239,6 +239,7 @@ for (const role of ['admin', 'member'] as const) {
     const routes = drawer.getByRole('navigation').getByRole('link');
     const names =
       role === 'admin' ? ['Dashboard', 'Incidents', 'Services'] : ['Dashboard', 'Incidents'];
+    if (role === 'member') await page.emulateMedia({ forcedColors: 'active' });
     for (const height of [200, 225]) {
       await page.setViewportSize({ width: 320, height });
       await trigger.press('Enter');
@@ -249,6 +250,17 @@ for (const role of ['admin', 'member'] as const) {
         await page.keyboard.press('Tab');
         await expect(link).toBeFocused();
         await expect(link).toBeInViewport({ ratio: 1 });
+      }
+      if (role === 'member') {
+        const current = drawer.getByRole('link', { name: 'Dashboard' });
+        await expect(current).toHaveAttribute('aria-current', 'page');
+        await expect(current).toHaveCSS('text-decoration-line', 'underline');
+        await expect(routes.last()).toHaveCSS('text-decoration-line', 'none');
+        await page.keyboard.press('Shift+Tab');
+        await expect(current).toBeFocused();
+        await expect(current).toHaveCSS('outline-style', 'solid');
+        await expect(current).toHaveCSS('outline-width', '2px');
+        await page.keyboard.press('Tab');
       }
       await page.keyboard.press('Tab');
       const logout = drawer.getByRole('button', { name: 'Sign out' });

@@ -149,6 +149,62 @@ test('requires review after a lost committed response and retries only the faile
   ).toHaveCount(1);
 });
 
+test('announces an unavailable incident write and requires a fresh read and review before retry', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Fault recovery');
+  const { incident } = await seedIncident(request, headers, {
+    serviceId: service.id,
+    title: 'Synthetic storage interruption',
+  });
+  const path = `/incidents/${incident.id}`;
+  await page.goto(path);
+  await signIn(page, opsTrack.member);
+  await page.getByRole('button', { name: 'Edit incident' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Edit incident' });
+  const draft = dialog.getByLabel('Incident title');
+  await draft.fill('Draft during storage interruption');
+  let writes = 0;
+  await page.route(`**/api/v1${path}`, async (route) => {
+    if (route.request().method() !== 'PATCH' || ++writes > 1) return route.continue();
+    await route.fulfill({
+      status: 503,
+      json: {
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'The database is temporarily unavailable.',
+          requestId: 'browser-storage-fault',
+        },
+      },
+    });
+  });
+  const save = dialog.getByRole('button', { name: 'Save changes' });
+  await save.press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('The database is temporarily unavailable.');
+  await expect(draft).toHaveValue('Draft during storage interruption');
+  await expect(save).toBeDisabled();
+  const refresh = dialog.getByRole('button', { name: 'Refresh incident' });
+  await expect(refresh).toBeFocused();
+  await refresh.press('Enter');
+  const review = dialog.getByRole('button', { name: 'I reviewed the changes' });
+  await expect(review).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(incident.title);
+  await expect(draft).toHaveValue('Draft during storage interruption');
+  await expect(save).toBeDisabled();
+  expect(writes).toBe(1);
+  await review.press('Enter');
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Draft during storage interruption',
+  );
+  expect(writes).toBe(2);
+});
+
 test('a mutation against an incident removed in another context produces safe not-found navigation', async ({
   page,
   browser,

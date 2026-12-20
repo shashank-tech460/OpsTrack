@@ -661,7 +661,15 @@ test('keeps mobile paging focus through a delayed read and resets the page on ch
   const results = page.getByRole('region', { name: 'Incident results' });
   const heading = results.getByRole('heading', { name: 'Incident results' });
   try {
-    await page.getByRole('link', { name: 'Next' }).press('Enter');
+    const next = page.getByRole('navigation', { name: 'Incident pagination' }).getByRole('link', {
+      name: 'Next',
+    });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(next).toHaveCSS('transition-duration', '0.15s');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(next).toHaveCSS('transition-duration', '0s');
+    expect((await next.boundingBox())?.height).toBeGreaterThanOrEqual(40);
+    await next.press('Enter');
     await expect(results.getByRole('status')).toHaveText('Loading incidents…');
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport({ ratio: 1 });

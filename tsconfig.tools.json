@@ -6,5 +6,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["vitest.config.ts", "tests/e2e/**/*.ts"]
+  "include": ["vitest.config.ts", "tests/e2e/**/*.ts", "tests/acceptance/**/*.ts"]
 }
