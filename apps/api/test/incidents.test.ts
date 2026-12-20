@@ -626,6 +626,7 @@ it('hides soft-deleted records from reads, writes and totals while retaining the
   });
 });
 
+// This case performs 105 serial HTTP writes to exercise real versioning and retention.
 it('caps the timeline at 100 contiguous events and keeps the last resolution before reopening', async () => {
   let current = await create();
   current = detail(
@@ -646,6 +647,13 @@ it('caps the timeline at 100 contiguous events and keeps the last resolution bef
       expect(current.data.timelineTruncated).toBe(false);
       expect(current.data.timeline[0]?.type).toBe('created');
     }
+    if (change === 96) {
+      expect(current.data.version).toBe(101);
+      expect(current.data.timelineTruncated).toBe(true);
+      expect(current.data.timeline).toHaveLength(100);
+      expect(current.data.timeline[0]?.version).toBe(2);
+      expect(current.data.timeline.at(-1)?.version).toBe(101);
+    }
   }
   expect(current.data).toMatchObject({
     version: 105,
@@ -660,7 +668,7 @@ it('caps the timeline at 100 contiguous events and keeps the last resolution bef
     .lean()
     .exec();
   expect(row?.timeline.map((event) => event.version)).toEqual(versions);
-});
+}, 15_000);
 
 it('combines filters, escapes a normalized literal prefix and keeps tie ordering across pages', async () => {
   const a = await create({
