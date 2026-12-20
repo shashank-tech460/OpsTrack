@@ -211,6 +211,7 @@ test('admin confirms conditional removal after a stale delete and can remove the
   await remove.click();
   const dialog = page.getByRole('dialog', { name: 'Remove incident' });
   await expect(dialog).toContainText(incident.title);
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await expect(dialog).toContainText(incident.id);
   await expect(dialog).toContainText('record is retained in storage');
   await dialog.getByRole('button', { name: 'Cancel' }).click();

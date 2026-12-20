@@ -313,6 +313,37 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 Final focused result was **26/26 Edge cases** across three specs and **1/1 production HTTPS/CSP smoke**.
 
+### Phase 11B.2C — Premium operational workflows
+
+**Outcome — Local PASS.** Verified the remaining incident and service findings from the Phase 11B.1 report against baseline `db9f66d`. Continued from existing phase edits in the working tree, using the D-drive environment and installed Microsoft Edge 159.0.4402.55 with isolated MongoDB fixtures.
+
+- **f6, remaining f10, and optional f17** — Kept Report incident and title-prefix search visible. On phones, a keyboard- and touch-operable disclosure gives access to filters and sort. Wrapping removal buttons summarize the applied URL values. Removing one preserves the other filters, sort, limit, and unfinished text for an unrelated search. The result range, including zero, is announced once above results. Keyboard paging focuses the persistent heading while the read is pending. Shared table headers and cell spacing, row feedback, compact cards, and UTC timestamps preserve record identity and desktop table semantics.
+- **f7** — Reproduced five actions across three rows on a 360px resolved admin view. Moved service, environment and assignee above the actions. Start investigation is primary on open incidents, and Resolve is primary while investigating. Reopen and Close have equal weight. Assignment and edit are supporting actions. Administrative removal uses a separate restrained trigger with a destructive confirmation and initial Cancel focus. Closed members see no routine actions, and closed admins retain removal.
+- **f12** — Transition labels lead timeline entries. The event header supplies actor and UTC time once when the associated resolution matches both. Previous resolutions retain their own attribution. Exact timestamps remain in the HTML time values. Descriptions and resolution notes preserve whitespace and wrap. The display remains newest first within the existing 100-event bound.
+- **f9 and f13** — A confirmed empty catalog offers an admin a Services link and opens it in an announced new tab if a draft exists. Members can refresh the catalog after an administrator adds a service. Loading and failed reads have distinct states. Required-field and length hints draw from the shared Zod schemas. Existing validation and error associations are preserved alongside the hints.
+- **f15** — Reproduced focus reverting to Add service after rename. A successful refresh now returns focus to the renamed row’s action by stable ID, including after alphabetical reordering. Later focus choices take precedence. Add service is the fallback on a failed refresh. Escape and Cancel restore the invoking action. Mobile rows show the update timestamp and continue to wrap long names.
+
+**Measurements** — Measured the top of the Incident results section in document CSS pixels with the same six synthetic incidents, three services, five-per-page URL, locale, viewport, and unscrolled starting point in both builds. The audit’s 714px phone baseline reproduced exactly.
+
+| Edge viewport | Before | After |
+| --- | ---: | ---: |
+| 1440 × 900 | 418 | 394 |
+| 1280 × 800 | 418 | 394 |
+| 768 × 1024 | 558 | 534 |
+| 390 × 844 | 714 | 398 |
+| 360 × 800 | 714 | 398 |
+| 320 × 225 | 802 | 450 |
+
+**Verification** — Installed Edge passed **27/27 workflow cases** in five specs and **3/3 targeted dashboard cases** for the shared date display. The workflow specs verify role-aware empty catalogs, loading and failed reads, chip removal and URL history, delayed paging, stale reads, lifecycle and closed restrictions, removal, validation and correction, exact timeline order, service rename focus, and existing conflict and draft recovery. Rendered list, detail, report and service screens matched the viewport width at all six sizes with an 80-character service name, a 120-character title, and long descriptions and resolution notes. Tap opened and closed the mobile filter panel. At 360px the resolved actions used two routine rows, with the separate removal control at y=643. Rename restored focus to `Rename Z Gateway` after the service moved in sort order.
+
+Actual Edge browser zoom at 200% and 400% yielded 640 × 401 and 320 × 200 CSS pixels. The focused filter had a solid outline, was 44px tall, and reported a zero-second transition under reduced motion. At both zoom levels a deliberately lost committed report response focused the 40px recovery link and placed the notice 3px from the viewport top. An edit title with 121 Unicode code points was rejected and the error cleared on blur at 120 with surrounding whitespace. The first fixture run needed an explicit loopback URI. Moving the detached baseline out of a dot directory resolved static file serving for the measurement. The first zoom probe counted UTF-16 units and was corrected to match the schema’s code-point behavior.
+
+The shared contract spec passed **5/5**. TypeScript, ESLint, Prettier, the production build and Git whitespace checks passed. The production build retained two existing Rollup warnings about Zod annotation comments. This phase changed frontend presentation and browser tests with zero API, dependency, lockfile, or README screenshot changes. The temporary checkout and phase artifacts were removed. Cleanup found zero generated test databases and zero remaining browser-fixture processes. The original audit report retained its checksum.
+
+**Files** — Updated `apps/web/src/components/ui/{date-time,native-fields,text-field}.tsx` and added `text-length.ts`. Updated `apps/web/src/features/incidents/{incident-fields,incident-filters,incident-overview,incident-results,incident-timeline,incident-workflow-dialog,incident-workspace,incidents-page,report-incident-page}.tsx`, `apps/web/src/features/services/{service-dialog,services-page}.tsx`, `apps/web/src/styles.css`, and `tests/e2e/{incident-conflicts,incident-details,incidents,services}.spec.ts`.
+
+**Remaining acceptance** — All targeted findings, including optional f17, are addressed. Assessment status is **22 verified, six pending** with **four qualifying Code0 activities**. Screenshot refresh, full backend and browser regressions, hosted CI, clean-checkout verification, public checks, and the candidate walkthrough follow in system acceptance.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -335,7 +366,7 @@ Final focused result was **26/26 Edge cases** across three specs and **1/1 produ
 | 11B.1 — Premium UI/UX design audit | Completed | Recorded 18 findings and the staged correction plan in a local report. |
 | 11B.2A — Priority UI defects and shared foundations | Completed · Local PASS | Fixed f1–f5 and implemented the shared control and dialog subset of f10. |
 | 11B.2B — Dashboard, charts, workspace and sign-in | Completed · Local PASS | Addressed f8, f11, f14, f16 and f18. |
-| 11B.2C — Incident and service refinements | Planned | Browsing, forms, detail, timeline and service management. |
+| 11B.2C — Incident and service refinements | Completed · Local PASS | Addressed f6, f7, f9, remaining f10, f12, f13, f15 and f17. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks

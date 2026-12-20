@@ -1,6 +1,6 @@
 import { apiSuccessSchema, authContextSchema, serviceListSchema } from '@opstrack/contracts';
 import { expect, test } from './fixtures.js';
-import { seedIncident, signIn, signInApi } from './workflow-helpers.js';
+import { seedIncident, seedService, signIn, signInApi } from './workflow-helpers.js';
 
 test('creates a service, rejects a duplicate and renames it without changing its ID', async ({
   page,
@@ -20,7 +20,9 @@ test('creates a service, rejects a duplicate and renames it without changing its
   await expect(trigger).toBeFocused();
   await trigger.press('Enter');
   await dialog.getByRole('button', { name: 'Create service' }).press('Enter');
-  await expect(name).toHaveAccessibleDescription('Enter a service name of 1 to 80 characters.');
+  await expect(name).toHaveAccessibleDescription(
+    'Enter a service name of 1 to 80 characters. Required · 1–80 characters.',
+  );
   await expect(name).toBeFocused();
   await name.fill('Edge Gateway');
   await name.press('Tab');
@@ -45,9 +47,13 @@ test('creates a service, rejects a duplicate and renames it without changing its
   );
   await dialog.getByRole('button', { name: 'Create service' }).click();
   expect((await duplicate).status()).toBe(409);
-  await expect(name).toHaveAccessibleDescription('A service with this name already exists.');
+  await expect(name).toHaveAccessibleDescription(
+    'A service with this name already exists. Required · 1–80 characters.',
+  );
   await name.press('Tab');
-  await expect(name).toHaveAccessibleDescription('A service with this name already exists.');
+  await expect(name).toHaveAccessibleDescription(
+    'A service with this name already exists. Required · 1–80 characters.',
+  );
   await name.fill('Unique gateway');
   await name.press('Tab');
   await expect(name).not.toHaveAttribute('aria-invalid');
@@ -77,6 +83,7 @@ test('creates a service, rejects a duplicate and renames it without changing its
   await rename.getByRole('button', { name: 'Save name' }).click();
   expect((await update).status()).toBe(200);
   await expect(page.getByRole('rowheader', { name: 'Core Gateway' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rename Core Gateway' })).toBeFocused();
   const after = await page.request.get('/api/v1/services');
   expect(apiSuccessSchema(serviceListSchema).parse(await after.json()).data).toEqual([
     expect.objectContaining({ id: original.id, name: 'Core Gateway' }),
@@ -119,6 +126,60 @@ test('retries a failed catalog read and fits the service table on mobile', async
   await page.getByLabel('Service name').fill('Private networking and certificate management');
   await page.getByRole('dialog').getByRole('button', { name: 'Create service' }).click();
   await expect(page.getByRole('rowheader', { name: /Private networking/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Rename Private networking/ })).toBeInViewport();
+  const rename = page.getByRole('button', { name: /Rename Private networking/ });
+  await expect(rename).toBeInViewport();
+  await rename.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Service name' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(rename).toBeFocused();
+  await rename.press('Enter');
+  await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+  await expect(rename).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+test('preserves a later focus choice while a reordered catalog reloads', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  await seedService(request, headers, 'Alpha');
+  await seedService(request, headers, 'Beta');
+  await page.goto('/services');
+  await signIn(page, opsTrack.admin);
+  await page.getByRole('button', { name: 'Rename Alpha' }).click();
+  await page.getByLabel('Service name').fill('Zebra');
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/api/v1/services',
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const dashboard = page
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name: 'Dashboard' });
+  try {
+    await page.getByRole('button', { name: 'Save name' }).press('Enter');
+    await expect(page.getByText('Loading services…')).toBeVisible();
+    await dashboard.focus();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole('rowheader').last()).toHaveText('Zebra', { useInnerText: true });
+  await expect(dashboard).toBeFocused();
+
+  await page.getByRole('button', { name: 'Rename Zebra' }).press('Enter');
+  await page.getByLabel('Service name').fill('Delta');
+  await page.route('**/api/v1/services', (route) => route.abort('failed'), { times: 1 });
+  await page.getByRole('button', { name: 'Save name' }).press('Enter');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add service' })).toBeFocused();
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Rename Delta' })).toBeVisible();
 });

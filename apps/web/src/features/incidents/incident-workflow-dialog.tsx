@@ -1,8 +1,9 @@
-import { transitionBodySchema } from '@opstrack/contracts';
+import { resolutionSchema, transitionBodySchema } from '@opstrack/contracts';
 import { useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client';
 import { TextAreaField } from '../../components/ui/native-fields';
 import { Notice } from '../../components/ui/notice';
+import { textLength } from '../../components/ui/text-length';
 import { useFieldErrors } from '../../hooks/use-field-errors';
 import { actionLabels, mutations } from './incident-actions';
 import type { DialogAction } from './incident-actions';
@@ -10,6 +11,8 @@ import { IncidentChangeFeedback } from './incident-change-feedback';
 import { IncidentDialog } from './incident-dialog';
 import type { ActionDialogProps } from './incident-edit-dialog';
 import { ResolutionDetails } from './incident-overview';
+
+const notesLength = textLength(resolutionSchema.shape.notes);
 
 const descriptions = {
   release: 'Release this assignment and make the incident available to claim.',
@@ -46,7 +49,7 @@ export function IncidentWorkflowDialog({
     }
     const input = transitionBodySchema.safeParse({ to: 'resolved', notes });
     if (!input.success || input.data.to !== 'resolved') {
-      setErrors({ notes: 'Enter resolution notes of 1 to 2,000 characters.' });
+      setErrors({ notes: `Enter resolution notes of ${notesLength.instruction}` });
       return;
     }
     setErrors({});
@@ -99,6 +102,7 @@ export function IncidentWorkflowDialog({
           data-dialog-focus
           id="incident-resolution-notes"
           label="Resolution notes"
+          hint={`Required · ${notesLength.hint}`}
           value={notes}
           onChange={(event) => setNotes(event.currentTarget.value)}
           onBlur={() =>

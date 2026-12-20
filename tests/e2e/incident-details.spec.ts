@@ -51,7 +51,7 @@ test('opens a persisted incident from filtered results and edits only permitted 
   await save.press('Enter');
   await expect(title).toBeFocused();
   await expect(title).toHaveAccessibleDescription(
-    'Enter an incident title of 3 to 120 characters.',
+    'Enter an incident title of 3 to 120 characters. 3–120 characters.',
   );
   const newTitle = 'Checkout worker timeout';
   await title.fill(newTitle);
@@ -106,7 +106,9 @@ test('opens a persisted incident from filtered results and edits only permitted 
   );
   await save.click();
   await expect(description).toBeFocused();
-  await expect(description).toHaveAccessibleDescription('Review the description.');
+  await expect(description).toHaveAccessibleDescription(
+    'Review the description. 1–4,000 characters.',
+  );
   await expect(title).toHaveValue(newTitle);
 
   let patches = 0;
@@ -209,6 +211,23 @@ test('claims and releases ownership with distinct member and admin permissions',
     await expect(events).toHaveCount(5);
     await expect(events.first()).toContainText('Browser Admin');
     await expect(events.first()).toContainText('From Browser Member to Unassigned');
+
+    const actions = admin.getByRole('group', { name: 'Incident actions' });
+    const administration = admin.getByRole('group', { name: 'Administration' });
+    await expect(administration.getByRole('button', { name: 'Remove incident' })).toBeVisible();
+    await expect(actions.getByRole('button', { name: 'Remove incident' })).toHaveCount(0);
+    await actions.getByRole('button', { name: 'Resolve incident' }).click();
+    const resolutionDialog = admin.getByRole('dialog', { name: 'Resolve incident' });
+    await resolutionDialog.getByLabel('Resolution notes').fill('Restored alert delivery.');
+    await resolutionDialog.getByRole('button', { name: 'Resolve incident' }).click();
+    for (const name of ['Reopen incident', 'Close incident']) {
+      await expect(actions.getByRole('button', { name })).toHaveClass(/\bborder-control\b/);
+    }
+    await expect(actions.getByRole('button', { name: 'Claim incident' })).toBeVisible();
+    await actions.getByRole('button', { name: 'Close incident' }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Close incident' }).click();
+    await expect(actions).toHaveCount(0);
+    await expect(administration.getByRole('button', { name: 'Remove incident' })).toBeVisible();
   } finally {
     await otherMember.close();
     await administrator.close();
@@ -230,21 +249,25 @@ test('investigates, requires resolution notes, reopens, resolves again and close
   await signIn(page, opsTrack.member);
   await expect(page.getByRole('button', { name: 'Resolve incident' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close incident' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Start investigation' }).click();
+  const investigate = page.getByRole('button', { name: 'Start investigation' });
+  await expect(investigate).toHaveClass(/\bbg-accent-strong\b/);
+  await investigate.click();
   await expect(page.getByLabel('Incident status and severity')).toContainText('Investigating');
   await expect(page.getByRole('button', { name: 'Start investigation' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Resolve incident' }).click();
+  const resolveIncident = page.getByRole('button', { name: 'Resolve incident' });
+  await expect(resolveIncident).toHaveClass(/\bbg-accent-strong\b/);
+  await resolveIncident.click();
   const dialog = page.getByRole('dialog');
   const notes = dialog.getByLabel('Resolution notes');
   await dialog.getByRole('button', { name: 'Resolve incident' }).click();
   await expect(notes).toHaveAccessibleDescription(
-    'Enter resolution notes of 1 to 2,000 characters.',
+    'Enter resolution notes of 1 to 2,000 characters. Required · 1–2,000 characters.',
   );
   await expect(notes).toBeFocused();
   await notes.fill('Restarted the scheduler worker.');
   await notes.press('Tab');
   await expect(notes).not.toHaveAttribute('aria-invalid');
-  await expect(notes).toHaveAccessibleDescription('');
+  await expect(notes).toHaveAccessibleDescription('Required · 1–2,000 characters.');
   await dialog.getByRole('button', { name: 'Resolve incident' }).click();
   const resolution = page.getByRole('region', { name: 'Resolution', exact: true });
   await expect(resolution).toContainText('Restarted the scheduler worker.');
@@ -277,10 +300,17 @@ test('investigates, requires resolution notes, reopens, resolves again and close
   await expect(events.first()).toContainText('From Resolved to Closed');
   await expect(events.nth(2)).toContainText('From Resolved to Investigating');
   await expect(events.nth(2)).toContainText('Restarted the scheduler worker.');
+  await expect(events.nth(1).locator('time')).toHaveCount(1);
+  await expect(events.nth(2).locator('time')).toHaveCount(2);
   await expect(events.last()).toContainText('Incident reported');
   const persisted = apiSuccessSchema(incidentDetailSchema).parse(
     await (await page.request.get(`/api/v1/incidents/${incident.id}`)).json(),
   ).data;
   expect(persisted.closedAt).toBeTruthy();
   expect(persisted.timeline.map(({ version }) => version)).toEqual([1, 2, 3, 4, 5, 6]);
+  expect(
+    await events.evaluateAll((items) =>
+      items.map((item) => item.querySelector('time')?.getAttribute('datetime')),
+    ),
+  ).toEqual(persisted.timeline.map(({ at }) => at).reverse());
 });

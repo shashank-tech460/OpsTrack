@@ -15,10 +15,12 @@ import type { IncidentMutation, IncidentSnapshot } from './incident-api';
 import { IncidentChangeFeedback } from './incident-change-feedback';
 import { IncidentEditDialog } from './incident-edit-dialog';
 import { IncidentNotFound } from './incident-not-found';
-import { IncidentOverview } from './incident-overview';
+import { IncidentMetadata, IncidentOverview } from './incident-overview';
 import { IncidentTimeline } from './incident-timeline';
 import { IncidentWorkflowDialog } from './incident-workflow-dialog';
 import { useIncidentMutation } from './use-incident-mutation';
+
+const supportingActions = new Set<IncidentAction>(['claim', 'release', 'edit']);
 
 export function IncidentWorkspace({
   initial,
@@ -87,6 +89,31 @@ export function IncidentWorkspace({
     }
   }
 
+  function actionButton(action: IncidentAction) {
+    const primary =
+      (action === 'investigate' && incident.status === 'open') ||
+      (action === 'resolve' && incident.status === 'investigating');
+    const variant = primary
+      ? 'primary'
+      : supportingActions.has(action) || action === 'remove'
+        ? 'ghost'
+        : 'secondary';
+    return (
+      <Button
+        key={action}
+        variant={variant}
+        disabled={blocked}
+        onClick={(event) => start(action, event.currentTarget)}
+      >
+        {action === 'remove' ? (
+          <span className="text-negative">{actionLabels[action]}</span>
+        ) : (
+          actionLabels[action]
+        )}
+      </Button>
+    );
+  }
+
   if (state.status === 'missing') return <IncidentNotFound />;
 
   const dialogProps = dialog && {
@@ -127,27 +154,24 @@ export function IncidentWorkspace({
           {state.status === 'pending' && <Notice kind="loading">Applying change…</Notice>}
         </div>
       )}
+      <IncidentMetadata incident={incident} service={service} />
       {incident.status === 'closed' && (
         <Notice kind="info">
           Closed incidents have a final status. Editing and assignment changes are unavailable.
         </Notice>
       )}
-      {actions.length > 0 && (
+      {actions.some((action) => action !== 'remove') && (
         <div
           role="group"
           aria-label="Incident actions"
-          className="flex flex-wrap gap-2 border-b border-line pb-5"
+          className="flex flex-wrap items-center gap-2"
         >
-          {actions.map((action, index) => (
-            <Button
-              key={action}
-              variant={action === 'remove' ? 'danger' : index === 0 ? 'primary' : 'secondary'}
-              disabled={blocked}
-              onClick={(event) => start(action, event.currentTarget)}
-            >
-              {actionLabels[action]}
-            </Button>
-          ))}
+          {actions
+            .filter((action) => action !== 'remove' && !supportingActions.has(action))
+            .map(actionButton)}
+          <div className="flex flex-wrap items-center gap-1">
+            {actions.filter((action) => supportingActions.has(action)).map(actionButton)}
+          </div>
         </div>
       )}
       {catalog.state.status === 'error' && (
@@ -158,7 +182,17 @@ export function IncidentWorkspace({
           label="Retry services"
         />
       )}
-      <IncidentOverview incident={incident} service={service} />
+      {actions.includes('remove') && (
+        <div
+          role="group"
+          aria-label="Administration"
+          className="flex flex-wrap items-center justify-between gap-2 border-y border-line py-1"
+        >
+          <span className="text-sm font-semibold text-muted">Administration</span>
+          {actionButton('remove')}
+        </div>
+      )}
+      <IncidentOverview incident={incident} />
       <IncidentTimeline incident={incident} />
       {dialogProps &&
         (dialog === 'edit' ? (

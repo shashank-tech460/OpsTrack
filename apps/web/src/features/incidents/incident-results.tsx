@@ -23,7 +23,7 @@ function IncidentIdentity({
     <>
       <Link
         to={{ pathname: incidentDetailPath(incident.id), search: detailSearch }}
-        className="w-fit wrap-anywhere rounded-sm font-semibold text-accent-strong underline-offset-4 hover:underline"
+        className="inline-flex min-h-10 w-fit items-center wrap-anywhere rounded-sm font-semibold text-accent-strong underline-offset-4 hover:underline"
       >
         {incident.title}
       </Link>
@@ -46,26 +46,26 @@ export function IncidentResults({
   const serviceFallback = loadingCatalog ? 'Loading service…' : 'Service unavailable';
   return (
     <Card>
-      <table className="hidden w-full table-fixed text-left text-sm xl:table">
+      <table className="records-table hidden xl:table">
         <caption className="sr-only">Incidents</caption>
-        <thead className="border-b border-line text-xs font-semibold text-muted">
+        <thead>
           <tr>
-            <th scope="col" className="w-[31%] px-5 py-3">
+            <th scope="col" className="w-[31%] px-5">
               Incident / service
             </th>
-            <th scope="col" className="w-[10%] px-2 py-3">
+            <th scope="col" className="w-[10%] px-2">
               Severity
             </th>
-            <th scope="col" className="w-[13%] px-2 py-3">
+            <th scope="col" className="w-[13%] px-2">
               Status
             </th>
-            <th scope="col" className="w-[13%] px-2 py-3">
+            <th scope="col" className="w-[13%] px-2">
               Environment
             </th>
-            <th scope="col" className="w-[14%] px-2 py-3">
+            <th scope="col" className="w-[14%] px-2">
               Assignee
             </th>
-            <th scope="col" className="px-3 py-3">
+            <th scope="col" className="px-3">
               Updated
             </th>
           </tr>
@@ -73,26 +73,26 @@ export function IncidentResults({
         <tbody className="divide-y divide-line">
           {incidents.map((incident) => (
             <tr key={incident.id}>
-              <th scope="row" className="px-5 py-3">
+              <th scope="row" className="px-5">
                 <IncidentIdentity
                   incident={incident}
                   service={serviceNames.get(incident.serviceId) ?? serviceFallback}
                   detailSearch={detailSearch}
                 />
               </th>
-              <td className="px-2 py-3">
+              <td className="px-2">
                 <SeverityBadge severity={incident.severity} />
               </td>
-              <td className="px-2 py-3">
+              <td className="px-2">
                 <StatusBadge status={incident.status} />
               </td>
-              <td className="wrap-anywhere px-2 py-3 text-muted">
+              <td className="wrap-anywhere px-2 text-muted">
                 {incidentLabel(incident.environment)}
               </td>
-              <td className="wrap-anywhere px-2 py-3 text-muted">
+              <td className="wrap-anywhere px-2 text-muted">
                 {incident.assignee?.displayName ?? 'Unassigned'}
               </td>
-              <td className="px-3 py-3 text-xs text-muted">
+              <td className="px-3 text-xs text-muted">
                 <DateTime value={incident.updatedAt} />
               </td>
             </tr>
@@ -101,17 +101,17 @@ export function IncidentResults({
       </table>
       <ul aria-label="Incidents" className="divide-y divide-line xl:hidden">
         {incidents.map((incident) => (
-          <li key={incident.id} className="px-4 py-4 text-sm sm:px-5">
+          <li key={incident.id} className="px-4 py-3 text-sm focus-within:bg-canvas sm:px-5">
             <IncidentIdentity
               incident={incident}
               service={serviceNames.get(incident.serviceId) ?? serviceFallback}
               detailSearch={detailSearch}
             />
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               <SeverityBadge severity={incident.severity} />
               <StatusBadge status={incident.status} />
             </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted sm:grid-cols-3">
+            <dl className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted sm:grid-cols-3">
               <div>
                 <dt className="font-semibold text-ink">Environment</dt>
                 <dd>{incidentLabel(incident.environment)}</dd>
@@ -134,30 +134,28 @@ export function IncidentResults({
   );
 }
 
+export function resultRange(meta: PageMeta, count: number) {
+  const first = (meta.page - 1) * meta.limit + 1;
+  const range = count === 1 ? first : `${first}–${first + count - 1}`;
+  const total = `${meta.total} ${meta.total === 1 ? 'incident' : 'incidents'}`;
+  return count ? `${range} of ${total}` : meta.total ? `Page ${meta.page} · ${total}` : total;
+}
+
 export function IncidentPagination({
   meta,
-  count,
   pageLink,
   onPageClick,
 }: {
   meta: PageMeta;
-  count: number;
   pageLink: (page: number) => string;
   onPageClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const lastPage = Math.min(meta.totalPages, paginationLimits.maxPage);
-  const firstResult = (meta.page - 1) * meta.limit + 1;
-  const range = count === 1 ? firstResult : `${firstResult}–${firstResult + count - 1}`;
-  const total = `${meta.total} ${meta.total === 1 ? 'incident' : 'incidents'}`;
-  const description = count ? `${range} of ${total}` : `Page ${meta.page} · ${total}`;
   return (
     <nav
       aria-label="Incident pagination"
       className="flex flex-wrap items-center justify-between gap-3"
     >
-      <p role="status" className="text-sm text-muted">
-        {description}
-      </p>
       <div className="flex flex-wrap items-center gap-2">
         {meta.page > 1 ? (
           <Link

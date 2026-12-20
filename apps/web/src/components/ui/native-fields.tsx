@@ -33,6 +33,7 @@ export function SelectField({
   id,
   label,
   error,
+  hint,
   className = '',
   children,
   selectedLabel,
@@ -40,12 +41,12 @@ export function SelectField({
   ...props
 }: ComponentProps<'select'> & FieldProps & { selectedLabel?: string | undefined }) {
   return (
-    <Field id={id} label={label} error={error}>
+    <Field id={id} label={label} error={error} hint={hint}>
       <div className="min-w-0">
         <select
           {...props}
           id={id}
-          {...fieldAccessibility(id, error, describedBy)}
+          {...fieldAccessibility(id, error, describedBy, hint)}
           className={`${fieldClassName} text-ellipsis ${className}`}
         >
           {children}
@@ -60,16 +61,17 @@ export function TextAreaField({
   id,
   label,
   error,
+  hint,
   className = '',
   'aria-describedby': describedBy,
   ...props
 }: ComponentProps<'textarea'> & FieldProps) {
   return (
-    <Field id={id} label={label} error={error}>
+    <Field id={id} label={label} error={error} hint={hint}>
       <textarea
         {...props}
         id={id}
-        {...fieldAccessibility(id, error, describedBy)}
+        {...fieldAccessibility(id, error, describedBy, hint)}
         className={`${fieldClassName} resize-y py-2.5 ${className}`}
       />
     </Field>

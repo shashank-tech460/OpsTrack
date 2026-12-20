@@ -16,7 +16,7 @@ import { readIncidents } from './incident-api';
 import { IncidentFilters } from './incident-filters';
 import { supportedIncidentParams } from './incident-query';
 import type { IncidentFilter } from './incident-query';
-import { IncidentPagination, IncidentResults } from './incident-results';
+import { IncidentPagination, IncidentResults, resultRange } from './incident-results';
 
 function RemovalNotice() {
   const pending = useOutletContext<RefObject<boolean>>();
@@ -34,7 +34,7 @@ function RemovalNotice() {
 export function IncidentsPage() {
   const client = useSessionClient();
   const { search, key } = useLocation();
-  const results = useRef<HTMLElement>(null);
+  const results = useRef<HTMLHeadingElement>(null);
   const [, setSearchParams] = useSearchParams();
   const params = useMemo(() => supportedIncidentParams(search), [search]);
   const query = incidentListQuerySchema.parse(Object.fromEntries(params));
@@ -75,16 +75,14 @@ export function IncidentsPage() {
 
   function focusResults(event: MouseEvent<HTMLAnchorElement>) {
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-      results.current?.focus();
+      results.current?.focus({ preventScroll: true });
+      results.current?.scrollIntoView({ block: 'start' });
     }
   }
 
   return (
-    <section className="space-y-6">
-      <PageHeader
-        title="Incidents"
-        description="Browse reports by status, severity, environment, or service."
-      >
+    <section className="space-y-4">
+      <PageHeader title="Incidents">
         <Link
           to={{ pathname: paths.reportIncident, search: requestQuery }}
           className={buttonClassName()}
@@ -109,13 +107,29 @@ export function IncidentsPage() {
           label="Retry services"
         />
       )}
-      <section
-        ref={results}
-        tabIndex={-1}
-        aria-label="Incident results"
-        aria-busy={state.status === 'loading'}
-        className="space-y-4"
-      >
+      <section aria-label="Incident results" className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-1">
+          <h2 ref={results} tabIndex={-1} className="scroll-mt-3 text-lg font-semibold">
+            Incident results
+          </h2>
+          <p role="status" className="text-sm tabular-nums text-muted">
+            {state.status === 'ready'
+              ? resultRange(state.data.meta, state.data.data.length)
+              : state.status === 'loading'
+                ? 'Loading incidents…'
+                : ''}
+          </p>
+        </div>
+        {state.status === 'loading' && (
+          <div
+            aria-hidden="true"
+            className="space-y-3 rounded-xl border border-line bg-surface p-4"
+          >
+            {[1, 2, 3].map((row) => (
+              <div key={row} className="h-5 w-2/3 rounded bg-panel" />
+            ))}
+          </div>
+        )}
         {state.status === 'error' && (
           <ReadError
             error={state.error}
@@ -167,7 +181,6 @@ export function IncidentsPage() {
             {(state.data.meta.total > 0 || state.data.meta.page > 1) && (
               <IncidentPagination
                 meta={state.data.meta}
-                count={state.data.data.length}
                 pageLink={pageLink}
                 onPageClick={focusResults}
               />
@@ -175,7 +188,6 @@ export function IncidentsPage() {
           </>
         )}
       </section>
-      {state.status === 'loading' && <Notice kind="loading">Loading incidents…</Notice>}
     </section>
   );
 }

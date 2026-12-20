@@ -40,10 +40,14 @@ function EventDetails({
     case 'status_changed':
       return (
         <div className="space-y-2">
-          <p>
-            From {incidentLabel(event.detail.from)} to {incidentLabel(event.detail.to)}
-          </p>
-          {event.detail.resolution && <ResolutionDetails resolution={event.detail.resolution} />}
+          {event.detail.resolution &&
+            (event.detail.resolution.resolvedBy.id === event.actor.id &&
+            event.detail.resolution.resolvedBy.displayName === event.actor.displayName &&
+            event.detail.resolution.resolvedAt === event.at ? (
+              <p className="wrap-anywhere whitespace-pre-wrap">{event.detail.resolution.notes}</p>
+            ) : (
+              <ResolutionDetails resolution={event.detail.resolution} />
+            ))}
           {event.detail.previousResolution && (
             <div className="space-y-1">
               <p className="font-medium text-ink">Previous resolution</p>
@@ -68,7 +72,7 @@ export function IncidentTimeline({ incident }: { incident: IncidentDetail }) {
   }
 
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-4 sm:p-5">
       <section aria-labelledby="incident-activity">
         <h2 id="incident-activity" className="text-lg font-semibold">
           Activity timeline
@@ -82,7 +86,16 @@ export function IncidentTimeline({ incident }: { incident: IncidentDetail }) {
           <ol className="mt-4 divide-y divide-line">
             {[...incident.timeline].reverse().map((event) => (
               <li key={event.version} className="grid gap-1 wrap-anywhere py-3 last:pb-0">
-                <p className="text-sm font-semibold">{eventLabels[event.type]}</p>
+                <p className="text-sm font-semibold">
+                  {event.type === 'status_changed' ? (
+                    <>
+                      <span className="sr-only">{eventLabels[event.type]}. </span>From{' '}
+                      {incidentLabel(event.detail.from)} to {incidentLabel(event.detail.to)}
+                    </>
+                  ) : (
+                    eventLabels[event.type]
+                  )}
+                </p>
                 <p className="text-xs text-muted">
                   {event.actor.displayName} · <DateTime value={event.at} />
                 </p>

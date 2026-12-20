@@ -1,6 +1,6 @@
 import type { Service } from '@opstrack/contracts';
 import { Boxes, Pencil, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { PageHeader } from '../../components/page-header';
 import { ReadError } from '../../components/ui/api-error';
 import { Button } from '../../components/ui/button';
@@ -17,10 +17,21 @@ export function ServicesPage() {
   const [message, setMessage] = useState<string>();
   const add = useRef<HTMLButtonElement>(null);
 
+  const renameTarget = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!renameTarget.current || state.status === 'loading') return;
+    const id = renameTarget.current;
+    renameTarget.current = null;
+    if (state.status === 'ready' && document.activeElement === add.current) {
+      document.getElementById(`rename-${id}`)?.focus();
+    }
+  }, [state]);
+
   function saved(service: Service) {
     setMessage(
       editing === 'new' ? `Created ${service.name}.` : `Renamed service to ${service.name}.`,
     );
+    renameTarget.current = editing === 'new' ? null : service.id;
     setEditing(null);
     add.current?.focus();
     refresh();
@@ -34,6 +45,9 @@ export function ServicesPage() {
       >
         <Button
           ref={add}
+          onBlur={() => {
+            renameTarget.current = null;
+          }}
           onClick={() => {
             setMessage(undefined);
             setEditing('new');
@@ -57,17 +71,17 @@ export function ServicesPage() {
           />
         ) : (
           <Card>
-            <table className="w-full table-fixed text-left text-sm">
+            <table className="records-table">
               <caption className="sr-only">Service catalog</caption>
-              <thead className="border-b border-line text-xs font-semibold text-muted">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-4 py-3 sm:px-5">
+                  <th scope="col" className="px-4 sm:px-5">
                     Service name
                   </th>
-                  <th scope="col" className="hidden w-56 px-4 py-3 sm:table-cell">
+                  <th scope="col" className="hidden w-56 px-4 sm:table-cell">
                     Updated
                   </th>
-                  <th scope="col" className="w-27 px-4 py-3 text-right sm:w-32 sm:px-5">
+                  <th scope="col" className="w-27 px-4 text-right sm:w-32 sm:px-5">
                     Actions
                   </th>
                 </tr>
@@ -75,14 +89,18 @@ export function ServicesPage() {
               <tbody className="divide-y divide-line">
                 {state.data.map((service) => (
                   <tr key={service.id}>
-                    <th scope="row" className="wrap-anywhere px-4 py-2.5 font-semibold sm:px-5">
+                    <th scope="row" className="wrap-anywhere px-4 font-semibold sm:px-5">
                       {service.name}
+                      <span className="mt-1 block text-xs font-normal text-muted sm:hidden">
+                        Updated <DateTime value={service.updatedAt} />
+                      </span>
                     </th>
-                    <td className="hidden px-4 py-2.5 text-muted sm:table-cell">
+                    <td className="hidden px-4 text-muted sm:table-cell">
                       <DateTime value={service.updatedAt} />
                     </td>
-                    <td className="px-2 py-2.5 text-right sm:px-4">
+                    <td className="px-2 text-right sm:px-4">
                       <Button
+                        id={`rename-${service.id}`}
                         variant="ghost"
                         aria-label={`Rename ${service.name}`}
                         onClick={() => {

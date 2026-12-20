@@ -8,6 +8,7 @@ import { useId } from 'react';
 import { ApiClientError } from '../../api/client';
 import { SelectField, TextAreaField } from '../../components/ui/native-fields';
 import { TextField } from '../../components/ui/text-field';
+import { textLength } from '../../components/ui/text-length';
 import { ServiceOptions } from '../services/service-options';
 import { incidentLabel } from './incident-query';
 
@@ -23,12 +24,15 @@ export const incidentFieldLabels = {
   description: 'Description',
 } satisfies Record<IncidentField, string>;
 
+const titleLength = textLength(incidentCreateBodySchema.shape.title);
+const descriptionLength = textLength(incidentCreateBodySchema.shape.description);
+
 const fieldMessages = {
-  title: 'Enter an incident title of 3 to 120 characters.',
+  title: `Enter an incident title of ${titleLength.instruction}`,
   serviceId: 'Select an affected service.',
   environment: 'Select an environment.',
   severity: 'Select a severity.',
-  description: 'Enter a description of 1 to 4,000 characters.',
+  description: `Enter a description of ${descriptionLength.instruction}`,
 };
 
 function isIncidentField(value: unknown): value is IncidentField {
@@ -88,11 +92,13 @@ export function IncidentFields({
   }
   return (
     <div className="space-y-5">
+      <p className="text-xs text-muted">All fields are required.</p>
       <TextField
         data-dialog-focus
         id={`${id}-title`}
         name="title"
         label={incidentFieldLabels.title}
+        hint={titleLength.hint}
         value={values.title}
         onChange={(event) => onChange('title', event.currentTarget.value)}
         onBlur={(event) => check('title', event.currentTarget.value)}
@@ -157,6 +163,7 @@ export function IncidentFields({
         id={`${id}-description`}
         name="description"
         label={incidentFieldLabels.description}
+        hint={descriptionLength.hint}
         value={values.description}
         onChange={(event) => onChange('description', event.currentTarget.value)}
         rows={6}

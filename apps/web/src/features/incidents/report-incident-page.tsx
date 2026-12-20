@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ApiClientError, isUncertainMutation } from '../../api/client';
-import { useSessionClient } from '../../auth/auth-provider';
+import { useAuth, useSessionClient } from '../../auth/auth-provider';
 import { PageHeader } from '../../components/page-header';
 import { ApiError, ReadError } from '../../components/ui/api-error';
 import { Button, buttonClassName } from '../../components/ui/button';
@@ -21,6 +21,7 @@ import { incidentListPath, supportedIncidentParams } from './incident-query';
 const recentIncidents = `${paths.incidents}?sort=created_desc`;
 
 export function ReportIncidentPage() {
+  const { state: auth } = useAuth();
   const client = useSessionClient();
   const navigate = useNavigate();
   const { search } = useLocation();
@@ -51,6 +52,7 @@ export function ReportIncidentPage() {
   const [pending, setPending] = useState(false);
   const uncertain = failure && isUncertainMutation(failure.error);
   const dirty = Object.values(values).some((value) => value.trim() !== '');
+  const canManageServices = auth.status === 'active' && auth.session.user.role === 'admin';
 
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -145,7 +147,26 @@ export function ReportIncidentPage() {
       )}
       {catalog.state.status === 'ready' && catalog.state.data.length === 0 && (
         <Notice kind="info">
-          Ask an administrator to add a service before reporting an incident.
+          <p>
+            {canManageServices
+              ? 'Add a service to the catalog before reporting an incident.'
+              : 'Ask an administrator to add a service before reporting an incident.'}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {canManageServices && (
+              <Link
+                to={paths.services}
+                target={dirty ? '_blank' : undefined}
+                rel={dirty ? 'noopener' : undefined}
+                className={buttonClassName('secondary')}
+              >
+                {dirty ? 'Manage services (opens in a new tab)' : 'Manage services'}
+              </Link>
+            )}
+            <Button variant="secondary" onClick={catalog.refresh}>
+              Refresh services
+            </Button>
+          </div>
         </Notice>
       )}
       <Card className="p-5 sm:p-6">

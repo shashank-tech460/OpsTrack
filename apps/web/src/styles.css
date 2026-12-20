@@ -48,6 +48,22 @@
 }
 
 @layer components {
+  .records-table {
+    @apply w-full table-fixed text-left text-sm;
+  }
+  .records-table thead {
+    @apply border-b border-line bg-canvas text-xs font-semibold text-muted;
+  }
+  .records-table thead th {
+    @apply py-3;
+  }
+  .records-table tbody :is(td, th) {
+    @apply py-2.5;
+  }
+  .records-table tbody tr {
+    @apply focus-within:bg-canvas hover:bg-canvas;
+  }
+
   .dialog-panel {
     @apply m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] overflow-y-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6;
   }

@@ -8,8 +8,11 @@ import { ApiError } from '../../components/ui/api-error';
 import { Button } from '../../components/ui/button';
 import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
+import { textLength } from '../../components/ui/text-length';
 import { useFieldErrors } from '../../hooks/use-field-errors';
 import { saveService } from './service-api';
+
+const nameLength = textLength(serviceNameBodySchema.shape.name);
 
 export function ServiceDialog({
   service,
@@ -43,7 +46,7 @@ export function ServiceDialog({
       name: new FormData(event.currentTarget).get('name'),
     });
     if (!result.success) {
-      setErrors({ name: 'Enter a service name of 1 to 80 characters.' });
+      setErrors({ name: `Enter a service name of ${nameLength.instruction}` });
       return;
     }
 
@@ -93,6 +96,7 @@ export function ServiceDialog({
           id="service-name"
           name="name"
           label="Service name"
+          hint={`Required · ${nameLength.hint}`}
           defaultValue={service?.name ?? ''}
           onBlur={(event) => {
             const name = event.currentTarget.value.trim();

@@ -101,13 +101,13 @@ test('validates a report, preserves fields on server rejection and saves once un
   await submit.press('Enter');
   await expect(page.getByLabel('Incident title')).toBeFocused();
   await expect(page.getByLabel('Incident title')).toHaveAccessibleDescription(
-    'Enter an incident title of 3 to 120 characters.',
+    'Enter an incident title of 3 to 120 characters. 3–120 characters.',
   );
   await expect(page.getByLabel('Affected service')).toHaveAccessibleDescription(
     'Select an affected service.',
   );
   await expect(page.getByLabel('Description')).toHaveAccessibleDescription(
-    'Enter a description of 1 to 4,000 characters.',
+    'Enter a description of 1 to 4,000 characters. 1–4,000 characters.',
   );
 
   const titleField = page.getByLabel('Incident title');
@@ -117,7 +117,7 @@ test('validates a report, preserves fields on server rejection and saves once un
   await titleField.fill('Fixed');
   await titleField.press('Tab');
   await expect(titleField).not.toHaveAttribute('aria-invalid');
-  await expect(titleField).toHaveAccessibleDescription('');
+  await expect(titleField).toHaveAccessibleDescription('3–120 characters.');
   await expect(page.getByLabel('Affected service')).toBeFocused();
   await expect(page.getByLabel('Description')).toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Affected service').selectOption(service.id);
@@ -144,7 +144,7 @@ test('validates a report, preserves fields on server rejection and saves once un
   );
   await submit.click();
   await expect(page.getByLabel('Description')).toHaveAccessibleDescription(
-    'Review the description.',
+    'Review the description. 1–4,000 characters.',
   );
   await expect(page.getByLabel('Description')).toBeFocused();
   await expect(page.getByLabel('Incident title')).toHaveValue(title);
@@ -155,7 +155,9 @@ test('validates a report, preserves fields on server rejection and saves once un
 
   const description = page.getByLabel('Description');
   await description.press('Tab');
-  await expect(description).toHaveAccessibleDescription('Review the description.');
+  await expect(description).toHaveAccessibleDescription(
+    'Review the description. 1–4,000 characters.',
+  );
   await description.fill('Updated description of the staging outage.');
   await description.press('Tab');
   await expect(description).not.toHaveAttribute('aria-invalid');
@@ -344,7 +346,9 @@ test('combines supported filters with literal title-prefix search', async ({
   const search = page.getByRole('searchbox', { name: 'Title starts with' });
   await search.fill('x');
   await search.press('Enter');
-  await expect(search).toHaveAccessibleDescription('Enter a title prefix of 2 to 80 characters.');
+  await expect(search).toHaveAccessibleDescription(
+    'Enter a title prefix of 2 to 80 characters. 2–80 characters.',
+  );
   await search.fill('TIMEOUT [EDGE]');
   await search.press('Tab');
   await expect(search).not.toHaveAttribute('aria-invalid');
@@ -362,6 +366,21 @@ test('combines supported filters with literal title-prefix search', async ({
     status: 'open',
     sort: 'created_asc',
   });
+  await search.fill('unfinished prefix');
+  await page.getByRole('button', { name: 'Remove environment Development' }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('unfinished prefix');
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    q: 'TIMEOUT [EDGE]',
+    serviceId: gateway.id,
+    severity: 'SEV3',
+    status: 'open',
+    sort: 'created_asc',
+  });
+  await page.goBack();
+  await expect(page.getByLabel('Environment', { exact: true })).toHaveValue('development');
+  await page.goForward();
+  await expect(page.getByLabel('Environment', { exact: true })).toHaveValue('');
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL('/incidents');
   await expect(rows).toHaveCount(8);
@@ -384,6 +403,8 @@ test('keeps full selected service names and filter values readable on narrow scr
   const environment = page.getByLabel('Environment', { exact: true });
   for (const width of [768, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
+    const toggle = page.getByRole('button', { name: /Filters and sort/ });
+    if (width === 390) await toggle.press('Enter');
     await expect(page).toHaveURL('/incidents' + query);
     await expect(page.getByLabel('Service', { exact: true })).toHaveValue(service.id);
     await expect(selected).toBeVisible();
@@ -434,7 +455,11 @@ test('paginates on the server and restores filters with Back, Forward and reload
   await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
   await page.getByRole('link', { name: 'Next' }).press('Enter');
   await expect(page).toHaveURL(/page=2/);
-  await expect(page.getByRole('region', { name: 'Incident results' })).toBeFocused();
+  await expect(
+    page
+      .getByRole('region', { name: 'Incident results' })
+      .getByRole('heading', { name: 'Incident results' }),
+  ).toBeFocused();
   await expect(page.getByRole('status')).toContainText('3–4 of 5 incidents');
   await expect(page.getByRole('row', { name: /Paging incident 3/ })).toBeVisible();
   await page.getByLabel('Status', { exact: true }).selectOption('open');
@@ -512,4 +537,128 @@ test('rejects an incomplete pagination envelope and recovers with a read retry',
   await expect(page.getByRole('alert')).toContainText('The API returned an unexpected response.');
   await page.getByRole('button', { name: 'Retry incidents' }).click();
   await expect(page.getByRole('heading', { name: 'No incidents yet' })).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('0 incidents');
+});
+for (const role of ['admin', 'member'] as const) {
+  test(`guides the ${role} through an empty reporting catalog and retains the draft`, async ({
+    page,
+    request,
+    opsTrack,
+  }) => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      '**/api/v1/services',
+      async (route) => {
+        await gate;
+        await route.abort('failed');
+      },
+      { times: 1 },
+    );
+    await page.goto('/incidents/new');
+    await signIn(page, opsTrack[role]);
+    try {
+      await expect(page.getByText('Loading service catalog…')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Refresh services' })).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Manage services/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Retry services' }).press('Enter');
+    const refresh = page.getByRole('button', { name: 'Refresh services' });
+    const setup = page.getByRole('link', { name: 'Manage services (opens in a new tab)' });
+    const pristineSetup = page.getByRole('link', { name: 'Manage services', exact: true });
+    await expect(refresh).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Submit incident' })).toBeDisabled();
+    if (role === 'admin') {
+      await expect(pristineSetup).toHaveAttribute('href', '/services');
+      await expect(pristineSetup).not.toHaveAttribute('target');
+    } else {
+      await expect(pristineSetup).toHaveCount(0);
+    }
+    await page.getByLabel('Incident title').fill('Unsent report');
+    if (role === 'admin') {
+      const popup = page.waitForEvent('popup');
+      await setup.click();
+      const catalog = await popup;
+      await catalog.getByRole('button', { name: 'Add service' }).click();
+      await catalog.getByLabel('Service name').fill('API');
+      await catalog.getByRole('button', { name: 'Create service' }).click();
+      await expect(catalog.getByRole('button', { name: 'Rename API' })).toBeVisible();
+      await catalog.close();
+    } else {
+      await expect(setup).toHaveCount(0);
+      await expect(page.getByRole('status')).toContainText('Ask an administrator');
+      const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+      await seedService(request, headers, 'API');
+    }
+    await refresh.press('Enter');
+    await expect(
+      page.getByLabel('Affected service').getByRole('option', { name: 'API' }),
+    ).toBeAttached();
+    await expect(page.getByLabel('Incident title')).toHaveValue('Unsent report');
+  });
+}
+test('keeps mobile paging focus through a delayed read and resets the page on chip removal', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const service = await seedService(request, headers, 'Mobile paging');
+  for (const title of ['First report', 'Second report'])
+    await seedIncident(request, headers, { title, serviceId: service.id });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/incidents?limit=1&sort=created_asc&status=open');
+  await signIn(page, opsTrack.member);
+  const first = page
+    .getByRole('list', { name: 'Incidents', exact: true })
+    .getByRole('listitem')
+    .first();
+  await expect(first.getByRole('link', { name: 'First report' })).toBeInViewport({ ratio: 1 });
+  await expect(first.getByText('SEV2')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: /Filters and sort/ })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === '/api/v1/incidents' && url.searchParams.get('page') === '2',
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const results = page.getByRole('region', { name: 'Incident results' });
+  const heading = results.getByRole('heading', { name: 'Incident results' });
+  try {
+    await page.getByRole('link', { name: 'Next' }).press('Enter');
+    await expect(results.getByRole('status')).toHaveText('Loading incidents…');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  } finally {
+    release();
+  }
+  await expect(results.getByRole('link', { name: 'Second report' })).toBeInViewport({ ratio: 1 });
+  await expect(heading).toBeFocused();
+  await page.getByRole('button', { name: 'Remove status Open' }).press('Enter');
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    limit: '1',
+    sort: 'created_asc',
+  });
+  await page.goBack();
+  await expect(results.getByRole('status')).toHaveText('2 of 2 incidents');
+  await expect(page.getByRole('button', { name: 'Remove status Open' })).toBeVisible();
+  await page.goForward();
+  await expect(results.getByRole('status')).toHaveText('1 of 2 incidents');
+  await page.reload();
+  await expect(results.getByRole('status')).toHaveText('1 of 2 incidents');
+  await expect(page.getByRole('button', { name: 'Remove status Open' })).toHaveCount(0);
 });
