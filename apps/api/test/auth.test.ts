@@ -150,6 +150,20 @@ describe('authentication and authorization with isolated MongoDB', () => {
     expect(await users.countDocuments({ email: 'operator@example.test' })).toBe(1);
   });
 
+  it('provisions and authenticates a display name at the Unicode code-point limit', async () => {
+    const email = 'unicode-display@example.test';
+    const displayName = '🧑'.repeat(80);
+    const users = userModel(requireDatabase().connection);
+    const account = { email, displayName, password, role: 'member' };
+    await expect(
+      provisionAccount(users, { ...account, displayName: `${displayName}x` }),
+    ).rejects.toBeInstanceOf(InvalidAccountError);
+    const created = await provisionAccount(users, account);
+    const authenticated = context(await login(client, email).expect(200)).user;
+    expect(authenticated).toEqual(created);
+    expect(authenticated.displayName).toBe(displayName);
+  });
+
   it('rejects malformed operator input without creating an account', async () => {
     const users = userModel(requireDatabase().connection);
     const input = {

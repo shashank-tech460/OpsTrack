@@ -1,6 +1,6 @@
 # OpsTrack data model
 
-Store ObjectIds as ObjectIds and times as BSON dates. Serialize IDs as lowercase 24-character hexadecimal strings and timestamps as UTC ISO 8601 strings. The development database is `opstrack_dev`. See [test isolation](TEST_PLAN.md) for other database names.
+Store ObjectIds as ObjectIds and times as BSON dates. Serialize IDs as lowercase 24-character hexadecimal strings and timestamps as UTC ISO 8601 strings. Text length limits use the shared contracts' Unicode code-point counts after trimming or the specified normalization. The development database is `opstrack_dev`. See [test isolation](TEST_PLAN.md) for other database names.
 
 ## Collections and indexes
 

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import type { Connection, Model } from 'mongoose';
-import { emailSchema, userRoleSchema } from '@opstrack/contracts';
+import { authUserSchema, emailSchema, userRoleSchema } from '@opstrack/contracts';
 import type { AuthUser, UserRole } from '@opstrack/contracts';
 import { z } from 'zod';
 import { hashPassword } from '../password.js';
@@ -24,7 +24,12 @@ const userSchema = new mongoose.Schema<User>(
       validate: (value: string) => emailSchema.safeParse(value).success,
       unique: true,
     },
-    displayName: { type: String, required: true, trim: true, maxlength: 80 },
+    displayName: {
+      type: String,
+      required: true,
+      trim: true,
+      validate: (value: string) => authUserSchema.shape.displayName.safeParse(value).success,
+    },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, required: true, enum: userRoleSchema.options },
     active: { type: Boolean, required: true, default: true },

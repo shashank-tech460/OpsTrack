@@ -99,6 +99,27 @@ it('rejects ill-formed Unicode in catalog names before storage', async () => {
   expect(await services.countDocuments()).toBe(count);
 });
 
+it('creates and renames service names at the Unicode code-point limit', async () => {
+  const name = '🧭'.repeat(80);
+  const service = await addService(` ${name} `);
+  expect(service.name).toBe(name);
+  const renamed = '🛰'.repeat(80);
+  const patch = (name: string) =>
+    client.patch(`${servicesPath}/${service.id}`).set(admin.headers).send({ name });
+
+  await patch(renamed)
+    .expect(200)
+    .expect(({ body }) => expect(body.data).toMatchObject({ id: service.id, name: renamed }));
+  await patch(`${renamed}x`)
+    .expect(422)
+    .expect(({ body }) => expect(body.error.fields.name).toEqual(expect.any(Array)));
+
+  const catalog = await client.get(servicesPath).set('Cookie', member.cookie).expect(200);
+  expect(catalog.body.data).toContainEqual(
+    expect.objectContaining({ id: service.id, name: renamed }),
+  );
+});
+
 it('uses a unique normalized index for competing creates and duplicate renames', async () => {
   if (!database) throw new Error('Expected an isolated database.');
   const indexes = await serviceModel(database.connection).listIndexes();

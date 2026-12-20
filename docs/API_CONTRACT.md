@@ -1,6 +1,6 @@
 # OpsTrack REST API contract
 
-Base path `/api/v1`. Successful JSON responses use `{"data": ...}`. Incident lists add a sibling `meta` object. Errors use `{"error":{"code":"…","message":"…","requestId":"…","fields":{"field":["…"]}}}`. `fields` is optional and limited to validation errors. `204` has no body. All API responses use `Cache-Control: no-store`. IDs are ObjectIds as 24 lowercase hexadecimal characters. Dates are UTC ISO 8601 strings. String bounds are UTF-16 code units except explicit byte bounds. Request objects reject unknown keys.
+Base path `/api/v1`. Successful JSON responses use `{"data": ...}`. Incident lists add a sibling `meta` object. Errors use `{"error":{"code":"…","message":"…","requestId":"…","fields":{"field":["…"]}}}`. `fields` is optional and limited to validation errors. `204` has no body. All API responses use `Cache-Control: no-store`. IDs are ObjectIds as 24 lowercase hexadecimal characters. Dates are UTC ISO 8601 strings. Character bounds count Unicode code points after the field's specified trimming or normalization. A supplementary character counts once, and an unnormalized base character and combining mark count separately. Explicit byte limits, such as the password limit, count UTF-8 bytes. Request objects reject unknown keys.
 
 ## Endpoint inventory
 

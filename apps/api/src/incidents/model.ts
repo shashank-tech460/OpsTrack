@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
 import type { Connection, Model, Types } from 'mongoose';
 import {
+  incidentCreateBodySchema,
   incidentEnvironmentSchema,
   incidentSeveritySchema,
   incidentStatusSchema,
+  resolutionSchema,
 } from '@opstrack/contracts';
 import type {
   IncidentCreateBody,
@@ -56,9 +58,14 @@ export type IncidentFields = {
 
 const { ObjectId, Mixed } = mongoose.Schema.Types;
 
-const resolutionSchema = new mongoose.Schema<StoredResolution>(
+const storedResolutionSchema = new mongoose.Schema<StoredResolution>(
   {
-    notes: { type: String, required: true, trim: true, maxlength: 2000 },
+    notes: {
+      type: String,
+      required: true,
+      trim: true,
+      validate: (value: string) => resolutionSchema.shape.notes.safeParse(value).success,
+    },
     resolvedAt: { type: Date, required: true },
     resolvedBy: { type: ObjectId, required: true },
   },
@@ -84,16 +91,27 @@ const eventSchema = new mongoose.Schema<StoredEvent>(
 const incidentSchema = new mongoose.Schema<IncidentFields>(
   {
     serviceId: { type: ObjectId, required: true },
-    title: { type: String, required: true, trim: true, minlength: 3, maxlength: 120 },
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      validate: (value: string) => incidentCreateBodySchema.shape.title.safeParse(value).success,
+    },
     titleKey: { type: String, required: true },
-    description: { type: String, required: true, trim: true, maxlength: 4000 },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+      validate: (value: string) =>
+        incidentCreateBodySchema.shape.description.safeParse(value).success,
+    },
     severity: { type: String, required: true, enum: incidentSeveritySchema.options },
     environment: { type: String, required: true, enum: incidentEnvironmentSchema.options },
     status: { type: String, required: true, enum: incidentStatusSchema.options },
     createdBy: { type: ObjectId, required: true },
     assigneeId: { type: ObjectId, default: null },
-    resolution: { type: resolutionSchema, default: null },
-    previousResolution: { type: resolutionSchema, default: null },
+    resolution: { type: storedResolutionSchema, default: null },
+    previousResolution: { type: storedResolutionSchema, default: null },
     createdAt: { type: Date, required: true },
     updatedAt: { type: Date, required: true },
     closedAt: { type: Date, default: null },

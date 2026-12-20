@@ -286,6 +286,35 @@ it('rejects ill-formed Unicode text and preserves well-formed text with the same
   expect(row?.timeline.map((event) => event.version)).toEqual([1]);
 });
 
+it('persists incident text at Unicode limits across creation, editing and reopening', async () => {
+  const title = '🧭'.repeat(120);
+  const description = '🛰'.repeat(4000);
+  const notes = '🚦'.repeat(2000);
+  const initial = await create({ title: ` ${title} `, description });
+  expect(initial.data).toMatchObject({ title, description });
+  const changedTitle = '🚧'.repeat(120);
+  const changed = detail(await edit(initial, member, { title: changedTitle }).expect(200));
+  expect(changed.data.title).toBe(changedTitle);
+
+  for (const patch of [{ title: `${title}x` }, { description: `${description}x` }]) {
+    await edit(changed, member, patch).expect(422).expect(errorCode('VALIDATION_FAILED'));
+  }
+  await transition(changed, member, { to: 'resolved', notes: `${notes}x` })
+    .expect(422)
+    .expect(errorCode('VALIDATION_FAILED'));
+  expect(detail(await client.get(changed.url).set('Cookie', member.cookie).expect(200))).toEqual(
+    changed,
+  );
+
+  const resolved = detail(await transition(changed, member, { to: 'resolved', notes }).expect(200));
+  expect(resolved.data.resolution?.notes).toBe(notes);
+  const reopened = detail(await transition(resolved, member, { to: 'investigating' }).expect(200));
+  expect(reopened.data.previousResolution).toEqual(resolved.data.resolution);
+  expect(reopened.data.timeline.at(-1)?.detail).toMatchObject({
+    previousResolution: { notes },
+  });
+});
+
 it('revalidates current roles and active status for existing core API sessions', async () => {
   const { connection } = testDatabase();
   const reviewer = await featureSession(client, connection, 'admin', 'review-fixture');
