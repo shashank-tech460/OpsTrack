@@ -385,6 +385,17 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 - **Verification and defect disposition** — Focused Vitest passed **67/67** and installed Edge passed **13/13**. The startup and native zoom probes passed. TypeScript, ESLint, Prettier, the production build and Git whitespace checks passed. The build emitted the two existing Zod annotation warnings. Initial runs corrected fixture inputs, assertion expectations and compiled module loading. No product defect was confirmed and application sources, dependencies and the lockfile stayed unchanged.
 - **Cleanup and remaining work** — Confirmed zero allocated test namespaces or browser fixtures, stopped the dedicated MongoDB instance and removed temporary profiles and phase artifacts on D:. Deferred optional **G14** because the API verifies the retention boundary and the browser fixture lacks a pretruncated record. **G15** still requires complete uninterrupted release regressions, final HTTPS verification and clean-checkout evidence. Hosted CI, public repository/screenshot checks and the candidate walkthrough remain pending. Assessment remains **22 verified and six pending**, with **four qualifying Code0 activities**.
 
+### Phase 11C.5 — Final release regression
+
+**Local PASS.** Verified clean `main` at `b58b7af26a6269a7ec8ce5ba84a192010a5b14c4`, the existing test-only timeline retention commit directly after the stated `3641927` baseline. Phase 11C.5 changes only this log and the acceptance plan. [Final inventory and verification details](docs/ACCEPTANCE_TEST_PLAN.md#phase-11c5-final-release-regression)
+
+- The final uninterrupted Vitest run passed **97/97 across 11 files in 20.16 s**. The final uninterrupted Playwright run passed **55/55 across nine specs in 123.377 s**, including the integrated four-session workflow. Both reports matched discovery on the same clean source revision. There were zero failures or skips, and Edge reported zero retries or flaky cases. Tests used installed Edge 159.0.4402.55, real Express fixtures and dedicated loopback MongoDB 8.0.11.
+- TypeScript, ESLint, Prettier, production build and Git whitespace checks passed. The build retained two existing Rollup warnings about Zod annotations. The production audit found **zero vulnerabilities**. The full audit returned **two moderate development-only entries** for ESLint and minimatch, with zero high or critical findings. Dependency and lockfile changes total zero.
+- The compiled HTTPS smoke passed **1/1 in 5.154 s** with the same production artifacts. SHA-256 matched for all 58 compiled files after the Edge rebuild. The smoke verified CSP, HSTS, the Secure HttpOnly host-only cookie, authenticated navigation and protected reads, fixed-session restoration across a compiled API restart, a representative incident resolution, lazy chart and daily counts, and logout with revocation. Edge observed **zero CSP violations**.
+- The initial Edge run passed 48/55. The shell carried `NODE_ENV=test` into Vite and produced a React development bundle whose effect replay bypassed single-use request interceptions. The seven failures reproduced on that bundle. Scoping the variable to Vitest resolved the P1 verification environment failure, and the final complete run used the existing assertions and fixtures. Zero application defects were confirmed.
+- Verified zero remaining fixture processes and generated MongoDB namespaces, then removed the allocated D-drive phase directories, including profiles, certificate material and test artifacts. The system MongoDB service was still running and reusable caches were retained. G14 stays deferred because backend retention and previous resolution are verified. G13 retains the Phase 11C.4 performance evidence.
+- G15 local release verification passed. Clean-checkout verification and demonstration are pending in **Phase 12A**. Hosted CI, public visibility, public README screenshot checks and the candidate walkthrough remain pending. Assessment stays at **22 verified and six pending**, with **four qualifying Code0 activities**.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -412,7 +423,7 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 | 11C.2 — Authentication, security and API acceptance | Completed · PASS | Closed G01–G05, G08 and G09 and corrected persisted Unicode validation. |
 | 11C.3 — Multi-user functional acceptance | Completed · PASS | Closed G06, G10 and G11 with the four-context workflow and focused URL and analytics evidence. |
 | 11C.4 — Resilience, accessibility and performance | Completed · PASS | Closed G07, G12 and G13 with storage fault recovery, targeted Edge accessibility and the bounded local workload. |
-| 11C.5 — Confirmed defects and release regression | Planned | Correct confirmed defects, run full local gates and verify clean setup. |
+| 11C.5 — Final release regression | Completed · Local PASS | Passed the complete backend and Edge suites, static and build gates, and compiled HTTPS restart smoke. Clean setup belongs to Phase 12A. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
