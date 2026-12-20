@@ -242,6 +242,10 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Added `recharts@3.11.3` and its `react-is@19.2.9` peer using the D-drive npm cache. Install and build succeeded with Node.js 22.17.1 and React 19.2.9. The before-and-after audit reported zero production findings and two pre-existing moderate development-tool findings in the ESLint/minimatch chain. The chart loads in a separate chunk. [Recharts release](https://github.com/recharts/recharts/releases/tag/v3.11.3)
 - Verified checklist items A04, A06, A09, and A11. The checklist has **20 verified and 8 pending**. This was regular Codex CLI work. The verified Code0 activity count stays at **3**. The local commit subject is `feat: implement operational dashboard and analytics`.
 
+### Phase 09A — Code0 security and production readiness review
+
+**Outcome — Completed.** Code0 performed the read-only frontend and production readiness review recorded as Activity 04. Phase 09B independently verified the findings and implemented the corrections. [Activity 04 evidence](docs/CODE0_USAGE.md#activity-04--read-only-frontend-and-production-readiness-review)
+
 ### Phase 09B — Independent review verification and defect correction
 
 **Outcome — PASS.** From clean baseline `b980ae7`, Edge reproduced the three Code0 Activity 04 defect paths. A blocked chart chunk removed dashboard content, a successful removal stored the title in browser history state, and explicit Back navigation left a dirty report without confirmation.
@@ -266,6 +270,16 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Configuration validation passed with `actionlint` 1.7.12. The exact workflow ping block passed under Bash against loopback MongoDB. A manifest-only `npm ci --dry-run`, a Chromium install dry run, and Chromium-configured discovery of 41 tests checked command compatibility. Hosted Linux execution and the clean-checkout walkthrough remain pending Phase 12.
 - The assessment remains **20 verified and 8 pending**, with four qualifying Code0 activities. The local commit subject is `ci: establish automated quality and regression checks`.
 
+### Phase 11 — Final documentation and visual polish
+
+**Outcome — Local documentation and visual review passed.** Published repository checks remain part of Phase 12.
+
+- From clean baseline `b5d116c`, initialized the D-drive environment and built the application. Microsoft Edge 159.0.4402.55 rendered the compiled Express routes and React bundle in loopback test mode. Reviewed sign-in, dashboard metrics and chart, incident browsing and reporting, detail and activity timeline, service management, and mobile navigation. The review covered 1440 × 900 desktop and 390 × 844 mobile viewports, visual hierarchy, table and badge legibility, form controls, empty and loading states, and visible keyboard focus and restoration. No application changes were needed.
+- Provisioned two runtime-only synthetic accounts using the existing provisioning logic. Created five fictional services and ten incidents through the API with all four severities, all three affected environments, Open, Investigating, Resolved, and Closed statuses, and persisted assignment and resolution events. Adjusted timestamps only in the allocated database to spread activity across the chart’s seven UTC dates. Verified cleanup of the allocated database and capture processes.
+- Separately verified the documented PowerShell demo provisioning and `npm run dev` in development mode with an isolated MongoDB 8.0 instance. In Edge, the admin created a service and the member reported, claimed, investigated, resolved, reopened, resolved again, and closed a staging incident. Reload verified the previous resolution and seven-event timeline. The member signed out. Removed the allocated database and stopped the development and MongoDB processes.
+- Selected five losslessly optimized Edge screenshots, including a full-height detail capture for the entire timeline. Rewrote the README for project review, local setup, deployment configuration, verification, known limitations, and the four qualifying Code0 activities. Verified formatting, local Markdown links and anchors, screenshot paths and readability, and staged content. No application source, dependency, or lockfile changes.
+- The build passed with the two existing Rollup warnings about Zod annotations. Phase 11 left the regression baselines intact and did not rerun either suite. A25 and A27 are verified, bringing the checklist to 22 verified and six pending. A26 still requires public README verification. Hosted CI and the clean-checkout acceptance run are pending. Local commit subject `docs: finalize project documentation and demo screenshots`. [README](README.md), [assessment checklist](ASSESSMENT_CHECKLIST.md)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -281,10 +295,10 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 07B — Service catalog, incident browsing, and reporting | Completed · PASS | Verified the catalog, incident list, reporting, and Code0 Activity 03. |
 | 07C — Incident detail and lifecycle workflows | Completed · PASS | Verified detail, editing, assignment, lifecycle, conditional writes, timeline, and admin removal in 31 browser tests. |
 | 08 — Dashboard and analytics | Completed · PASS | Signed-in analytics endpoint and responsive dashboard. Passed 85 backend and 37 browser tests. |
-| 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
+| 09A — Code0 security and production readiness review | Completed | Recorded the read-only review as Code0 Activity 04. |
 | 09B — Independent review verification and defect correction | Completed · PASS | Verified Code0 Activity 04, corrected three frontend defects, and passed the full Edge regression and a separate production HTTPS smoke. |
 | 10 — Comprehensive QA and CI | Completed · Local PASS | Verified the regression cases, compiled operator walkthrough, and workflow configuration. Hosted CI is pending Phase 12. |
-| 11 — Final documentation and visual polish | Pending | Complete README, demo evidence, and final UI review. |
+| 11 — Final documentation and visual polish | Completed · Local PASS | Finalized the README, captured the compiled app in Edge, and verified local documentation. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
@@ -301,4 +315,4 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Remaining assessment gates
 
-Hosted CI, clean-checkout verification, and submission remain pending.
+Hosted CI, clean-checkout verification, public repository and screenshot checks, the candidate walkthrough, and submission remain pending.

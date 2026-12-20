@@ -19,15 +19,15 @@ flowchart LR
 
 Production uses a single origin with Express serving the built UI and API. If a TLS proxy terminates HTTPS, configure trust only for the actual proxy hop and keep the Node listener private. Development binds Vite and Express to loopback. Use `http://127.0.0.1:5173` as the browser origin and proxy `/api` to `127.0.0.1:4000`. Configure an exact `APP_ORIGIN` per environment and disable cross-origin API access.
 
-| Path | Planned responsibility |
+| Path | Responsibility |
 | --- | --- |
 | `apps/web/` | React, Vite, strict TypeScript, React Router, Tailwind CSS, Lucide, and Recharts for the resolution chart. |
 | `apps/api/` | Express and TypeScript routes, domain services, security middleware, Mongoose models, index setup, and production static hosting |
 | `packages/contracts/` | Browser-safe Zod schemas and inferred types. Persistence and security code stay in the API. |
 | `tests/e2e/` | Playwright workflow checks |
 | `docs/` | Requirements, architecture, data, API, tests, and assessment evidence |
-| `scripts/` | PowerShell environment initializer and future local provisioning and seed entry points |
-| `.github/workflows/` | Planned verification workflow |
+| `scripts/` | PowerShell environment initializer and local account provisioning |
+| `.github/workflows/` | GitHub Actions quality and regression workflow |
 
 Use npm workspaces and a root lockfile. React owns navigation and view states. Express owns authorization, validation, state transitions, query rules, and persistence. Keep domain logic callable from tests, with Mongoose at the data boundary. MongoDB 8.0 standalone is sufficient because a change to an incident and its timeline takes one document write. Docker and replica-set features are optional infrastructure. [MongoDB atomic writes](https://www.mongodb.com/docs/manual/core/write-operations-atomicity/)
 

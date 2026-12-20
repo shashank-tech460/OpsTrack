@@ -31,11 +31,11 @@ The candidate supplied the architecture decisions and lifecycle rules. Phase 02B
 | Atomic incident writes and retention | Accepted. Add conditional version checks on every incident mutation, cap the event array at 100, and retain the last previous resolution separately. |
 | Soft deletion, catalog, dashboard, and tests | Accepted with an active-record filter, stable service IDs across renames, current-resolution metrics with UTC cutoffs, and a hard guard around test database namespaces. |
 
-The design outcome is recorded in [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md), [API contract](API_CONTRACT.md), and [test plan](TEST_PLAN.md). Runtime behavior, password-library compatibility, and application tests await implementation. The prompt transcript, screenshots, and tool identities were not supplied.
+The design outcome is recorded in the [requirements](REQUIREMENTS.md), [architecture](ARCHITECTURE.md), [data model](DATA_MODEL.md), [API contract](API_CONTRACT.md), and [test plan](TEST_PLAN.md). Later implementation phases verified runtime behavior, password-library compatibility, and application tests independently of this planning activity. The prompt transcript, screenshots, and tool identities were not supplied. [Implementation and verification history](../CODEX_PROGRESS.md)
 
 ## Activity 02 — Core API planning and partial contract work
 
-The candidate supplied the Code0 plan at `C:\Users\Shashank\.code0\plans\opstrack-phase-05a-core-apis.md`. It covered the catalog, incident workflow and environments, atomic conditional writes, isolated tests, and documentation. The starting working tree at `b972a8f` contained Code0's untracked [service contract](../packages/contracts/src/services.ts) and its export in the [shared contract index](../packages/contracts/src/index.ts).
+The candidate supplied the local Code0 plan `opstrack-phase-05a-core-apis.md`. It covered the catalog, incident workflow and environments, atomic conditional writes, isolated tests, and documentation. The starting working tree at `b972a8f` contained Code0's untracked [service contract](../packages/contracts/src/services.ts) and its export in the [shared contract index](../packages/contracts/src/index.ts).
 
 | Code0 attempt | Reported outcome |
 | --- | --- |
@@ -98,5 +98,3 @@ Regular Codex CLI reproduced the three defects in Edge on the baseline, implemen
 The focused Edge run passed **7 of 7**, and the complete Edge regression passed **41 of 41**. The production smoke passed **1 of 1** in Edge 159.0.4402.55 with production CSP and HSTS, normal TLS verification, and the `Secure`, `HttpOnly`, `SameSite=Lax` host-only session cookie. It verified sign-in, authenticated reload and navigation, a nonzero chart bar, exact daily counts, visible keyboard focus, and zero CSP violations. The standard Playwright suite still uses test mode. The TLS proxy represents the documented single-hop deployment on loopback.
 
 **Outcome — independently verified as a qualifying read-only review.** Four qualifying activities are verified toward the required three to five.
-
-## Activity 05 — Optional, pending
