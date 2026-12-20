@@ -2,7 +2,7 @@
 
 **Deadline:** 22 December 2026 at 1:55 PM IST
 
-Twenty criteria are verified and eight are pending. Phase 09B verified chart failure isolation, incident removal feedback, report draft handling, and production HTTPS behavior in Edge. Four qualifying Code0 activities are verified. Clean-checkout, CI, and submission gates remain open. [Phase 09B results](CODEX_PROGRESS.md#phase-09b--independent-review-verification-and-defect-correction)
+Twenty criteria are verified and eight are pending. Phase 10 verified the local regression cases, compiled operator walkthrough, and CI configuration. Four qualifying Code0 activities are verified. Hosted CI, clean-checkout verification, and submission gates remain open. [Phase 10 results](CODEX_PROGRESS.md#phase-10--comprehensive-qa-and-ci)
 
 | ID | Explicit assessment requirement | Verification criterion | Status |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ Twenty criteria are verified and eight are pending. Phase 09B verified chart fai
 | A08 | Implement appropriate validation | Verified authentication inputs, strict service and incident bodies, ID and query validation, JSON transport limits, and conditional-write headers. [Auth tests](apps/api/test/auth.test.ts), [contract tests](apps/api/test/contracts.test.ts), [incident tests](apps/api/test/incidents.test.ts) | Verified |
 | A09 | Implement appropriate error handling | Verified auth, catalog, and incident feedback, including stale writes, lost responses, concurrent removal, and one-time removal feedback. Dashboard checks cover API errors, network failure, independent retry, session expiry, and containment of a blocked chart chunk. [Browser test suites](tests/e2e) | Verified |
 | A10 | Use a clean, maintainable architecture | Reviewed the feature, layout, shared UI, and API modules. Traced sign-in from shared validation in React through Express to the session stored in MongoDB, and verified reload and logout. [Frontend architecture](docs/ARCHITECTURE.md#frontend-foundation) | Verified |
-| A11 | Test major workflows | Edge verifies authentication, service management, incident browsing and lifecycle, and dashboard review, refresh, and recent-report navigation. [Browser test suites](tests/e2e) | Verified |
+| A11 | Test major workflows | Edge verifies authentication, service management, filtered incident browsing, the incident lifecycle, and dashboard updates. The compiled operator walkthrough also verified timeline persistence, admin soft removal, and logout. [Browser test suites](tests/e2e), [Phase 10 results](CODEX_PROGRESS.md#phase-10--comprehensive-qa-and-ci) | Verified |
 | A12 | Test API responses | Verified health, auth, service, incident, and dashboard status codes and response bodies, including DTOs, error fields, pagination, Location and ETag. [API test suites](apps/api/test) | Verified |
 | A13 | Test database operations | Verified indexes, unique service names, persistent create/read/update, conditional conflicts and soft-delete retention in generated loopback test namespaces. [Service tests](apps/api/test/services.test.ts), [incident tests](apps/api/test/incidents.test.ts) | Verified |
 | A14 | Document known limitations | Review the project documentation and confirm it records known limitations with their user or deployment impact. See [known limitations](docs/ARCHITECTURE.md#known-limitations). | Verified |

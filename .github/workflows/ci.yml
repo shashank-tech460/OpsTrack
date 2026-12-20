@@ -1,0 +1,98 @@
+name: Quality and regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, build and regression tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017
+    services:
+      mongo:
+        image: mongo:8.0.40-noble@sha256:6fe1fa3359df93c70add59458a3b799dfb9bed3354909ce77d8026227986248e
+        ports:
+          - '127.0.0.1:27017:27017'
+        options: >-
+          --health-cmd "mongosh --quiet --host 127.0.0.1 --eval 'quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-start-period 10s
+          --health-retries 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js and npm cache
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Verify MongoDB from the runner
+        run: |
+          node --input-type=module <<'NODE'
+          import { isTestMongoUri } from './apps/api/dist/config.js';
+          import { connectDatabase, isDatabaseReady } from './apps/api/dist/database.js';
+
+          const uri = process.env.MONGODB_TEST_URI;
+          if (!uri || !isTestMongoUri(uri)) throw new Error('Expected a loopback test MongoDB URI.');
+
+          const database = await connectDatabase({ MONGODB_URI: uri, MONGODB_DB_NAME: 'admin' });
+          try {
+            if (!(await isDatabaseReady(database))) throw new Error('MongoDB ping failed.');
+            console.log('MongoDB is ready.');
+          } finally {
+            await database.close();
+          }
+          NODE
+
+      - name: Run backend regressions
+        run: npm test
+        env:
+          NODE_ENV: test
+
+      - name: Install Playwright Chromium
+        run: node node_modules/@playwright/test/cli.js install --with-deps --no-shell chromium
+
+      - name: Run browser regressions
+        id: browser-tests
+        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+
+      - name: Upload browser failure screenshots
+        if: ${{ failure() && steps.browser-tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-failure-screenshots
+          path: test-results/e2e/**/test-failed-*.png
+          if-no-files-found: ignore
+          retention-days: 7

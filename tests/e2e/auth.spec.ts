@@ -20,7 +20,7 @@ test('protects a deep link and returns to it after real login', async ({ page, o
   expect(await login.request().headerValue('X-OpsTrack-Intent')).toBe('login');
   expect(await login.request().headerValue('Origin')).toBe(opsTrack.origin);
   await expect(page).toHaveURL('/incidents?status=open&sort=created_asc#incident-filters');
-  await expect(page.getByRole('heading', { name: 'Incidents' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeVisible();
   await expect(page.getByLabel('Status')).toHaveValue('open');
   await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
   await expect(page.getByRole('heading', { name: 'No matching incidents' })).toBeVisible();
@@ -238,7 +238,7 @@ test.describe('mobile workspace', () => {
     await trigger.press('Enter');
     await dialog.getByRole('link', { name: 'Incidents' }).tap();
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Incidents' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeFocused();
     await trigger.tap();
     await expect(dialog.getByRole('link', { name: 'Incidents' })).toHaveAttribute(
       'aria-current',

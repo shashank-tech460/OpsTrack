@@ -55,7 +55,7 @@ test('confirms dirty report Back navigation by keyboard and preserves all fields
   await expect(dialog.getByRole('button', { name: 'Discard changes' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(listPath);
-  await expect(page.getByRole('heading', { name: 'Incidents' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeFocused();
   await page.goBack();
   await expect(page.getByLabel('Incident title')).toHaveValue('');
 });

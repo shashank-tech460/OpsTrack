@@ -13,6 +13,8 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## API integration — Vitest, Supertest, and MongoDB
 
+Run `npm test` from the repository root with a database-free loopback `MONGODB_TEST_URI` set in the current process or root `.env`. On Windows, run `scripts/Initialize-OpsTrack.ps1` in the same PowerShell session before the regression commands.
+
 - Exercise all endpoint groups and verify status codes, response schemas, cookies, ETags, and error envelopes. Include invalid JSON, invalid queries, unsupported media types, oversized requests, unknown IDs, and a sanitized unexpected error.
 - Provision a member and admin in the isolated database. Verify login, persistence across an API restart, revocation on logout, expiration even while the TTL row exists, current-role lookup, throttling, and absence of sensitive fields in JSON or logs.
 - Reject a foreign or missing origin, forged CSRF, and cross-session token reuse. Verify the new session token differs from the old one and a prior session token cannot authorize after logout. Check development cookie flags and inspect the production HTTPS cookie header with a trusted test proxy configuration.
@@ -27,7 +29,9 @@ This plan defines the verification gates. Recorded phase results are in the [pro
 
 ## Browser workflows — Playwright
 
-Run `npm run test:e2e` with installed Microsoft Edge. The suite serves the built web bundle through the real Express routers in test mode on loopback HTTP. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
+Run `npm run test:e2e` from the repository root with `MONGODB_TEST_URI` set in the current shell or root `.env`. The suite serves the built web bundle through the real Express routers in test mode on loopback HTTP. It uses generated MongoDB namespaces and runtime-only synthetic credentials. Browser request intercepts exercise delayed responses, validation feedback, invalid version headers, and responses lost after the server committed a write.
+
+Windows defaults to installed Microsoft Edge. The Linux CI job explicitly sets `PLAYWRIGHT_CHANNEL=chromium` and installs the Chromium version from the lockfile with `node node_modules/@playwright/test/cli.js install --with-deps --no-shell chromium`. The Chromium channel uses the full browser in headless mode. Both suites run with one worker. The Windows PowerShell provisioning test runs only on Windows. The Node provisioning test runs on both platforms. [Playwright browser installation and channels](https://playwright.dev/docs/browsers)
 
 The browser suites cover the following incident workflows.
 
@@ -41,9 +45,17 @@ Verify production CSP and secure cookie behavior separately with the compiled se
 
 The complete clean-checkout flow remains a final acceptance gate.
 
+## Continuous integration
+
+- On pushes to `main`, pull requests targeting `main`, or manual dispatch, a single Ubuntu 24.04 job sets up Node.js 22.24.0, restores the npm cache keyed by `package-lock.json`, and runs `npm ci`. TypeScript, ESLint, Prettier, the production build, the backend suite, and the Chromium suite are sequential gates.
+- The MongoDB 8.0 service has a container health check and binds its published port to runner loopback. After the build, a read-only ping through the compiled database module also verifies the runner-facing URI. Test fixtures generate all namespaces and credentials at runtime.
+- GitHub Actions references use full upstream release commit SHAs with version comments. The MongoDB image uses a patch tag and registry digest. Verify each reference against its official upstream release before updating it. The workflow grants repository contents read access and disables checkout credential persistence. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
+- Playwright reports failures in the Actions log and annotations. The seven-day artifact includes only synthetic failure screenshots matching `test-results/e2e/**/test-failed-*.png`. Tracing is disabled because it can capture auth state, cookies, and request payloads.
+- Validate workflow changes with `actionlint .github/workflows/ci.yml` when available. Hosted execution, including the Chromium suite and artifact upload, is pending Phase 12. [CI workflow](../.github/workflows/ci.yml)
+
 ## Database isolation
 
-Use the existing loopback MongoDB service in local testing and a disposable MongoDB 8.0 service in CI. Docker is optional locally. Resolve test connections from an explicit `MONGODB_TEST_URI` for a loopback test server and inject a fresh `opstrack_test_<random-hex>` database name per test run, separate for API and browser suites. Reject missing, non-loopback, or development/production database configuration instead of falling back. Verify the effective connection's database name matches the generated name exactly before fixtures, writes, or cleanup. If enabled, cleanup drops only the namespace created by that run after its clients close. Seed synthetic records and use distinct fixtures per test. Tests must never touch `opstrack_dev` or stop the local MongoDB service.
+Use a running loopback MongoDB service locally and a disposable MongoDB 8.0 service in CI. Resolve test connections from an explicit, database-free `MONGODB_TEST_URI`. The helper assigns an `opstrack_test_<random-hex>` namespace to each backend integration fixture and each browser test, then validates the effective database name before seeding or cleanup. Fixtures drop only the allocated database and close their connections. The browser fixture also disconnects its IPC child and closes the loopback server. Developer and production databases are outside the test workflow.
 
 ## Final acceptance gates
 

@@ -67,17 +67,27 @@ Demo mode uses `demo.member@example.test` or `demo.admin@example.test` and accep
 
 ## Build and verify
 
+Run from the repository root after installing dependencies. Initialize the D-drive paths and set the test MongoDB URI for the current PowerShell session. The root `.env` can supply the same setting.
+
 ```powershell
+& .\scripts\Initialize-OpsTrack.ps1
+$env:MONGODB_TEST_URI = 'mongodb://127.0.0.1:27017'
 npm run typecheck
 npm run lint
 npm run format:check
 npm test
 npm run check:password
 npm run build
+npm run test:e2e
+npm audit --omit=dev
 ```
 
 For production, supply `NODE_ENV=production`, the public HTTPS `APP_ORIGIN`, `TRUSTED_PROXY_IP` for the directly connected HTTPS proxy, a stable `SESSION_SECRET`, and the MongoDB connection settings for a distinct database. Run `npm start` after building. Keep the Express listener private and configure the proxy to overwrite client-supplied forwarding headers. Express serves the SPA and API from that listener.
 
-`npm run test:e2e` builds the web bundle and runs authentication, status, service catalog, incident, and dashboard checks in installed Microsoft Edge. Set `MONGODB_TEST_URI` in the root `.env` or current shell to a database-free loopback URI such as `mongodb://127.0.0.1:27017`. Playwright launches its own loopback API and removes the isolated databases after each test. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
+`npm run test:e2e` builds the web bundle and runs authentication, status, service catalog, incident, and dashboard checks. On Windows it uses installed Microsoft Edge without downloading a browser. On Linux it defaults to Playwright Chromium, which must be installed first using the command in the test plan. `PLAYWRIGHT_CHANNEL` can select a different installed Chromium channel. Playwright serves the web bundle and API from one loopback origin and cleans up its generated databases. Both regression suites use synthetic accounts and a database-free loopback URI. [Browser test plan](docs/TEST_PLAN.md#browser-workflows--playwright)
+
+## Continuous integration
+
+The GitHub Actions workflow runs on pushes to `main`, pull requests targeting `main`, and manual dispatch. Its Ubuntu job installs with `npm ci` and an npm cache keyed by the lockfile. It runs typechecking, linting, formatting, the production build, and both regression suites against an isolated MongoDB service. The runner installs Playwright Chromium and its system dependencies. Browser failures produce Actions annotations and a screenshot artifact retained for seven days. Hosted execution is pending Phase 12 publication. [CI workflow](.github/workflows/ci.yml), [CI verification plan](docs/TEST_PLAN.md#continuous-integration)
 
 Code0 contributed architecture planning, a core API plan with a partial contract, and a read-only frontend workflow review. [Code0 assessment evidence](docs/CODE0_USAGE.md)

@@ -253,6 +253,19 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - The final focused Edge run passed **7 of 7**. The complete Edge regression ran once after corrections and passed **41 of 41** across eight files. TypeScript, ESLint, Prettier, production build, and Git whitespace checks passed. The build emitted the two existing Rollup warnings about Zod annotations. The backend baseline remains **85 of 85** from Phase 08. This phase changed browser behavior and added a browser-only contracts entry point, with zero new dependencies. The temporary proxy, trust policy, MongoDB instance, synthetic databases, and phase test artifacts were cleaned up.
 - Checklist progress is **20 verified, 8 pending**. Regular Codex CLI independently verified Code0 Activity 04 and made the changes and tests. Four qualifying Code0 activities are now verified. [Activity 04 evidence](docs/CODE0_USAGE.md#activity-04--read-only-frontend-and-production-readiness-review)
 
+### Phase 10 — Comprehensive QA and CI
+
+**Outcome — Local QA passed and CI configuration was verified. Hosted execution is pending.**
+
+- Continued from `0dbb9b0` with draft workflow, Playwright, and documentation changes already in the working tree. Initialized the workspace’s D-drive cache and temporary paths in each local tool session.
+- Added a 20-minute Ubuntu 24.04 verification job for pushes to `main`, pull requests targeting `main`, and manual dispatch. It uses `npm ci` with a lockfile-keyed npm cache, pinned Node.js 22.24.0, and a fresh MongoDB 8.0.40 service. The container health check and a read-only runner-side ping both gate the suites. The workflow grants `contents: read` and disables checkout credential persistence. The action SHAs and image digest match their upstream release references. [CI workflow](.github/workflows/ci.yml), [checkout release](https://github.com/actions/checkout/releases/tag/v6.0.3), [setup-node release](https://github.com/actions/setup-node/releases/tag/v7.1.0), [upload-artifact release](https://github.com/actions/upload-artifact/releases/tag/v7.0.1), [MongoDB image tag](https://hub.docker.com/_/mongo/tags?name=8.0.40-noble)
+- Playwright defaults to installed Edge on Windows and managed Chromium on Linux. CI installs Chromium and its system dependencies, runs one worker with an eight-minute suite limit, and emits failure annotations. The artifact includes only synthetic failure screenshots and expires after seven days. A deliberate local failure verified the annotation, exit status, and screenshot filename without a trace archive.
+- The full backend run passed **85 of 85** in 10 files. The single full browser run in installed Edge 159.0.4402.55 passed **40 of 41** in eight files. One focus assertion matched both the page heading and its empty-state heading. Using an exact accessible name fixed it and removed the same ambiguity in two authentication checks. All **3 of 3** affected tests passed on targeted reruns, giving passing evidence for **41 of 41** browser cases. The focus and visibility assertions were preserved. Both suites used the existing loopback MongoDB 8.2.5 service. Cleanup verification found zero generated test databases and zero remaining browser server child processes.
+- The focused Edge walkthrough passed **1 of 1** using the compiled Express modules and web bundle in test mode with isolated synthetic accounts. The admin created a service. The member reported and filtered for an incident, claimed it, investigated, resolved with notes, reopened, resolved again, and closed it. A reload verified the current and previous resolutions and the seven-event timeline. Dashboard counts reflected investigation, closure, and removal. Admin soft removal hid the incident from the API and dashboard while retaining its database row. Both accounts signed out and their session checks returned `401`.
+- TypeScript, ESLint, Prettier, the production build, and Git whitespace checks passed. The build retained two Rollup warnings about Zod annotation comments. Windows Playwright emitted a non-blocking Node warning when both `NO_COLOR` and `FORCE_COLOR` were present. The production dependency audit returned **0 vulnerabilities**. The full audit reported **2 moderate development findings** in the ESLint/minimatch chain. No dependencies or package lock entries changed.
+- Configuration validation passed with `actionlint` 1.7.12. The exact workflow ping block passed under Bash against loopback MongoDB. A manifest-only `npm ci --dry-run`, a Chromium install dry run, and Chromium-configured discovery of 41 tests checked command compatibility. Hosted Linux execution and the clean-checkout walkthrough remain pending Phase 12.
+- The assessment remains **20 verified and 8 pending**, with four qualifying Code0 activities. The local commit subject is `ci: establish automated quality and regression checks`.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -270,13 +283,13 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 08 — Dashboard and analytics | Completed · PASS | Signed-in analytics endpoint and responsive dashboard. Passed 85 backend and 37 browser tests. |
 | 09 — Security and code quality review | Pending | Review the complete application and address confirmed issues. |
 | 09B — Independent review verification and defect correction | Completed · PASS | Verified Code0 Activity 04, corrected three frontend defects, and passed the full Edge regression and a separate production HTTPS smoke. |
-| 10 — Comprehensive QA and CI | Pending | Run the full acceptance suite and verify CI. |
+| 10 — Comprehensive QA and CI | Completed · Local PASS | Verified the regression cases, compiled operator walkthrough, and workflow configuration. Hosted CI is pending Phase 12. |
 | 11 — Final documentation and visual polish | Pending | Complete README, demo evidence, and final UI review. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
 
-- Full application QA and CI remain pending. Reporting requires a provisioned service. Drafts are local to the open form and survive incident conflict refreshes. The timeline retains the latest 100 events. Offset pagination can shift as other users change records. Dashboard history reflects current records, and separate dashboard reads can observe concurrent changes at different times.
+- Reporting requires a provisioned service. Drafts are local to the open form and survive incident conflict refreshes. The timeline retains the latest 100 events. Offset pagination can shift as other users change records. Dashboard history reflects current records, and separate dashboard reads can observe concurrent changes at different times.
 - Login throttling uses in-process counters for the single-process deployment.
 - The ESLint/minimatch development-only audit findings remain moderate. The newer ESLint dependency chain could not install with the existing Node runtime.
 - C: had 2.706 GiB free after foundation verification. Run the initializer in each OpsTrack tool session so project caches stay on D:.
@@ -288,4 +301,4 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 
 ## Remaining assessment gates
 
-Comprehensive QA, CI, clean-checkout verification, and submission remain pending.
+Hosted CI, clean-checkout verification, and submission remain pending.
