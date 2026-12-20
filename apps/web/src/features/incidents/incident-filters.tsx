@@ -82,9 +82,14 @@ export function IncidentFilters({
             type="search"
             label="Title starts with"
             defaultValue={searchText}
+            onBlur={(event) => {
+              const value = event.currentTarget.value.trim();
+              if (error && (!value || incidentListQuerySchema.shape.q.safeParse(value).success))
+                setError(undefined);
+            }}
             error={error}
           />
-          <Button type="submit" variant="secondary" className="mt-7 min-h-11">
+          <Button type="submit" variant="secondary" size="field" className="mt-7">
             <Search aria-hidden="true" size={16} />
             Search
           </Button>
@@ -102,7 +107,7 @@ export function IncidentFilters({
           ))}
         </SelectField>
       </div>
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-x-2 gap-y-4 min-[22.5rem]:grid-cols-[1.15fr_1fr] sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <SelectField
           id="filter-status"
           label="Status"
@@ -129,31 +134,36 @@ export function IncidentFilters({
             </option>
           ))}
         </SelectField>
-        <SelectField
-          id="filter-environment"
-          label="Environment"
-          value={query.environment ?? ''}
-          onChange={(event) => onChange('environment', event.currentTarget.value)}
-        >
-          <option value="">Any</option>
-          {incidentEnvironmentSchema.options.map((environment) => (
-            <option key={environment} value={environment}>
-              {incidentLabel(environment)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          id="filter-service"
-          label="Service"
-          value={query.serviceId ?? ''}
-          onChange={(event) => onChange('serviceId', event.currentTarget.value)}
-        >
-          <option value="">Any</option>
-          {query.serviceId && !services.some(({ id }) => id === query.serviceId) && (
-            <option value={query.serviceId}>Selected service</option>
-          )}
-          <ServiceOptions services={services} />
-        </SelectField>
+        <div className="col-span-2 min-w-0 min-[22.5rem]:col-span-1">
+          <SelectField
+            id="filter-environment"
+            label="Environment"
+            value={query.environment ?? ''}
+            onChange={(event) => onChange('environment', event.currentTarget.value)}
+          >
+            <option value="">Any</option>
+            {incidentEnvironmentSchema.options.map((environment) => (
+              <option key={environment} value={environment}>
+                {incidentLabel(environment)}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <div className="col-span-2 min-w-0 min-[22.5rem]:col-span-1">
+          <SelectField
+            id="filter-service"
+            selectedLabel={services.find((service) => service.id === query.serviceId)?.name}
+            label="Service"
+            value={query.serviceId ?? ''}
+            onChange={(event) => onChange('serviceId', event.currentTarget.value)}
+          >
+            <option value="">Any</option>
+            {query.serviceId && !services.some(({ id }) => id === query.serviceId) && (
+              <option value={query.serviceId}>Selected service</option>
+            )}
+            <ServiceOptions services={services} />
+          </SelectField>
+        </div>
       </div>
     </Card>
   );

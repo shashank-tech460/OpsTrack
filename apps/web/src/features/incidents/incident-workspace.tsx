@@ -7,6 +7,7 @@ import { ReadError } from '../../components/ui/api-error';
 import { SeverityBadge, StatusBadge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Notice } from '../../components/ui/notice';
+import { PageTitle } from '../../routes/page-title';
 import { useServiceCatalog } from '../services/use-service-catalog';
 import { actionLabels, actionSuccess, incidentActions, mutations } from './incident-actions';
 import type { DialogAction, IncidentAction } from './incident-actions';
@@ -100,6 +101,7 @@ export function IncidentWorkspace({
 
   return (
     <div className="space-y-5">
+      <PageTitle name="Incident details" />
       <PageHeader title={incident.title} titleRef={heading}>
         <div
           role="group"

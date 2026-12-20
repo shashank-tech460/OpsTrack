@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant interactive (&:not(:disabled, [aria-disabled="true"]));
+
 @theme {
   --font-sans: 'Segoe UI', system-ui, sans-serif;
   --color-canvas: #f5f7fb;
@@ -46,6 +48,10 @@
 }
 
 @layer components {
+  .dialog-panel {
+    @apply m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] overflow-y-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6;
+  }
+
   .skip-link {
     @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2;
   }

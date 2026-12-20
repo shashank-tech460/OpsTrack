@@ -55,12 +55,39 @@ test('opens a persisted incident from filtered results and edits only permitted 
   );
   const newTitle = 'Checkout worker timeout';
   await title.fill(newTitle);
+  await title.press('Tab');
+  await expect(title).not.toHaveAttribute('aria-invalid');
+  await expect(dialog.getByLabel('Affected service')).toBeFocused();
   await description.fill('Worker queue is above the configured limit.');
   await dialog.getByLabel('Affected service').selectOption(replacement.id);
   await dialog.getByLabel('Environment').selectOption('staging');
   await dialog.getByLabel('Severity').selectOption('SEV1');
 
   const endpoint = `**/api/v1/incidents/${incident.id}`;
+  const affected = dialog.getByLabel('Affected service');
+  await page.route(
+    endpoint,
+    (route) =>
+      route.fulfill({
+        status: 422,
+        json: {
+          error: {
+            code: 'VALIDATION_FAILED',
+            message: 'Review the submitted fields.',
+            requestId: 'edit-service-validation',
+            fields: { serviceId: ['Review the affected service.'] },
+          },
+        },
+      }),
+    { times: 1 },
+  );
+  await save.click();
+  await expect(affected).toHaveAccessibleDescription('Review the affected service.');
+  await expect(affected).toBeFocused();
+  await affected.selectOption(service.id);
+  await expect(affected).not.toHaveAttribute('aria-invalid');
+  await affected.selectOption(replacement.id);
+
   await page.route(
     endpoint,
     (route) =>
@@ -215,6 +242,9 @@ test('investigates, requires resolution notes, reopens, resolves again and close
   );
   await expect(notes).toBeFocused();
   await notes.fill('Restarted the scheduler worker.');
+  await notes.press('Tab');
+  await expect(notes).not.toHaveAttribute('aria-invalid');
+  await expect(notes).toHaveAccessibleDescription('');
   await dialog.getByRole('button', { name: 'Resolve incident' }).click();
   const resolution = page.getByRole('region', { name: 'Resolution', exact: true });
   await expect(resolution).toContainText('Restarted the scheduler worker.');

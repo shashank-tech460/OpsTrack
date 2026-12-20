@@ -1,4 +1,8 @@
-import { incidentEnvironmentSchema, incidentSeveritySchema } from '@opstrack/contracts';
+import {
+  incidentCreateBodySchema,
+  incidentEnvironmentSchema,
+  incidentSeveritySchema,
+} from '@opstrack/contracts';
 import type { IncidentCreateBody, Service } from '@opstrack/contracts';
 import { useId } from 'react';
 import { ApiClientError } from '../../api/client';
@@ -55,16 +59,33 @@ export function IncidentFields({
   values,
   onChange,
   errors,
+  revalidate,
   pending,
 }: {
   services: readonly Service[];
   values: IncidentFieldValues;
   onChange: (field: IncidentField, value: string) => void;
   errors: IncidentFieldErrors;
+  revalidate: (field: IncidentField, value: string, valid: () => boolean) => void;
   pending: boolean;
 }) {
   const id = useId();
   const { serviceId } = values;
+
+  function check(field: IncidentField, value: string) {
+    revalidate(
+      field,
+      value.trim(),
+      () =>
+        incidentCreateBodySchema.shape[field].safeParse(value).success &&
+        (field !== 'serviceId' || services.some((service) => service.id === value)),
+    );
+  }
+
+  function select(field: IncidentField, value: string) {
+    onChange(field, value);
+    check(field, value);
+  }
   return (
     <div className="space-y-5">
       <TextField
@@ -74,6 +95,7 @@ export function IncidentFields({
         label={incidentFieldLabels.title}
         value={values.title}
         onChange={(event) => onChange('title', event.currentTarget.value)}
+        onBlur={(event) => check('title', event.currentTarget.value)}
         error={errors.title}
         required
         readOnly={pending}
@@ -84,7 +106,8 @@ export function IncidentFields({
           name="serviceId"
           label={incidentFieldLabels.serviceId}
           value={serviceId}
-          onChange={(event) => onChange('serviceId', event.currentTarget.value)}
+          selectedLabel={services.find((service) => service.id === serviceId)?.name}
+          onChange={(event) => select('serviceId', event.currentTarget.value)}
           error={errors.serviceId}
           required
           disabled={pending || services.length === 0}
@@ -100,7 +123,7 @@ export function IncidentFields({
           name="environment"
           label={incidentFieldLabels.environment}
           value={values.environment}
-          onChange={(event) => onChange('environment', event.currentTarget.value)}
+          onChange={(event) => select('environment', event.currentTarget.value)}
           error={errors.environment}
           required
           disabled={pending}
@@ -118,7 +141,7 @@ export function IncidentFields({
         name="severity"
         label={incidentFieldLabels.severity}
         value={values.severity}
-        onChange={(event) => onChange('severity', event.currentTarget.value)}
+        onChange={(event) => select('severity', event.currentTarget.value)}
         error={errors.severity}
         required
         disabled={pending}
@@ -137,6 +160,7 @@ export function IncidentFields({
         value={values.description}
         onChange={(event) => onChange('description', event.currentTarget.value)}
         rows={6}
+        onBlur={(event) => check('description', event.currentTarget.value)}
         error={errors.description}
         required
         readOnly={pending}

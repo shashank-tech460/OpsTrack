@@ -73,7 +73,7 @@ export function IncidentDialog({
         event.preventDefault();
         cancelOrConfirm();
       }}
-      className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-2xl overflow-y-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6"
+      className="dialog-panel max-w-2xl"
     >
       <h2 id="incident-dialog-title" className="text-xl font-semibold tracking-tight">
         {title}

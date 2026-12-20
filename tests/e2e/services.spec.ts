@@ -23,6 +23,8 @@ test('creates a service, rejects a duplicate and renames it without changing its
   await expect(name).toHaveAccessibleDescription('Enter a service name of 1 to 80 characters.');
   await expect(name).toBeFocused();
   await name.fill('Edge Gateway');
+  await name.press('Tab');
+  await expect(name).not.toHaveAttribute('aria-invalid');
   const create = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/v1/services') && response.request().method() === 'POST',
@@ -44,6 +46,11 @@ test('creates a service, rejects a duplicate and renames it without changing its
   await dialog.getByRole('button', { name: 'Create service' }).click();
   expect((await duplicate).status()).toBe(409);
   await expect(name).toHaveAccessibleDescription('A service with this name already exists.');
+  await name.press('Tab');
+  await expect(name).toHaveAccessibleDescription('A service with this name already exists.');
+  await name.fill('Unique gateway');
+  await name.press('Tab');
+  await expect(name).not.toHaveAttribute('aria-invalid');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   const headers = await signInApi(request, opsTrack.origin, opsTrack.member);

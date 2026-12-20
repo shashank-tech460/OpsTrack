@@ -39,6 +39,7 @@ test('recovers an invalid detail read and ignores an older response after openin
   await page.getByRole('link', { name: older.title }).click();
   await expect(page.getByText('Loading incident…')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-detail-held', 'true');
+  await expect(page).toHaveTitle('Loading incident · OpsTrack');
   await page.getByRole('link', { name: 'Back to incidents' }).click();
   await page.route(
     `**/api/v1/incidents/${newer.id}`,
@@ -53,7 +54,9 @@ test('recovers an invalid detail read and ignores an older response after openin
   );
   await page.getByRole('link', { name: newer.title }).click();
   await expect(page.getByRole('alert')).toContainText('unexpected incident version');
+  await expect(page).toHaveTitle('Incident unavailable · OpsTrack');
   await page.getByRole('button', { name: 'Retry incident' }).click();
+  await expect(page).toHaveTitle('Incident details · OpsTrack');
   await expect(page.getByRole('heading', { name: newer.title })).toBeVisible();
   await page.evaluate(async () => {
     window.dispatchEvent(new Event('release-detail'));
@@ -66,6 +69,9 @@ test('recovers an invalid detail read and ignores an older response after openin
   await expect(page.getByRole('heading', { name: older.title })).toHaveCount(0);
   await page.goto('/incidents/invalid-id');
   await expect(page.getByRole('heading', { name: 'Incident not found' })).toBeVisible();
+  await expect(page).toHaveTitle('Incident not found · OpsTrack');
+  await page.goto('/unknown-route');
+  await expect(page).toHaveTitle('Page not found · OpsTrack');
 });
 
 test('an expired mutation session signs in again at the same detail and never repeats the write', async ({
@@ -95,6 +101,7 @@ test('an expired mutation session signs in again at the same detail and never re
   await page.getByRole('button', { name: 'Save changes' }).click();
   expect((await rejection).status()).toBe(401);
   await expect(page.getByRole('status')).toContainText('Your session has ended.');
+  await expect(page).toHaveTitle('Sign in · OpsTrack');
   await signIn(page, opsTrack.member);
   await expect(page).toHaveURL(path);
   await expect(page.getByRole('heading', { name: incident.title })).toBeVisible();

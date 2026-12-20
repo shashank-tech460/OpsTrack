@@ -3,18 +3,19 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, MouseEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { isUncertainMutation } from '../../api/client';
+import { ApiClientError, isUncertainMutation } from '../../api/client';
 import { useSessionClient } from '../../auth/auth-provider';
 import { PageHeader } from '../../components/page-header';
 import { ApiError, ReadError } from '../../components/ui/api-error';
 import { Button, buttonClassName } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Notice } from '../../components/ui/notice';
+import { useFieldErrors } from '../../hooks/use-field-errors';
 import { incidentDetailPath, paths } from '../../routes/paths';
 import { useServiceCatalog } from '../services/use-service-catalog';
 import { createIncident } from './incident-api';
 import { IncidentFields, incidentServerErrors, incidentValidationErrors } from './incident-fields';
-import type { IncidentFieldErrors, IncidentFieldValues } from './incident-fields';
+import type { IncidentField, IncidentFieldValues } from './incident-fields';
 import { incidentListPath, supportedIncidentParams } from './incident-query';
 
 const recentIncidents = `${paths.incidents}?sort=created_desc`;
@@ -40,7 +41,12 @@ export function ReportIncidentPage() {
     severity: '',
     description: '',
   });
-  const [errors, setErrors] = useState<IncidentFieldErrors>({});
+  const { errors, setErrors, revalidate } = useFieldErrors<IncidentField>(
+    form,
+    catalog.state.status !== 'loading',
+  );
+  const guidance = useRef<HTMLParagraphElement>(null);
+  const recovery = useRef<HTMLAnchorElement>(null);
   const [failure, setFailure] = useState<{ error: unknown }>();
   const [pending, setPending] = useState(false);
   const uncertain = failure && isUncertainMutation(failure.error);
@@ -69,10 +75,10 @@ export function ReportIncidentPage() {
   }, []);
 
   useEffect(() => {
-    if (Object.keys(errors).length) {
-      form.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')?.focus();
-    }
-  }, [errors, catalog.state.status]);
+    if (!uncertain) return;
+    recovery.current?.focus({ preventScroll: true });
+    guidance.current?.scrollIntoView({ block: 'start' });
+  }, [uncertain]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,7 +108,7 @@ export function ReportIncidentPage() {
       if (!mounted.current) return;
       const fields = incidentServerErrors(error);
       if (fields.serviceId) catalog.refresh();
-      setErrors(fields);
+      setErrors(fields, input.data);
       setFailure({ error });
     } finally {
       submitting.current = false;
@@ -144,15 +150,19 @@ export function ReportIncidentPage() {
       )}
       <Card className="p-5 sm:p-6">
         <form ref={form} noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
-          {failure && <ApiError error={failure.error} fallback="Could not report the incident." />}
+          {failure && !uncertain && (
+            <ApiError error={failure.error} fallback="Could not report the incident." />
+          )}
           {uncertain && (
             <Notice kind="info">
-              <p>
-                OpsTrack could not confirm the result. Check the incident list for this report
-                before submitting again.
+              <p ref={guidance} id="report-recovery" className="scroll-mt-4">
+                OpsTrack could not confirm the result. Check the incident list before submitting
+                again.
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Link
+                  ref={recovery}
+                  aria-describedby="report-recovery"
                   to={recentIncidents}
                   target="_blank"
                   rel="noopener"
@@ -165,6 +175,9 @@ export function ReportIncidentPage() {
                   I checked. Enable submission
                 </Button>
               </div>
+              {failure.error instanceof ApiClientError && failure.error.requestId && (
+                <p className="mt-2 text-xs">Request ID {failure.error.requestId}</p>
+              )}
             </Notice>
           )}
           <IncidentFields
@@ -172,6 +185,7 @@ export function ReportIncidentPage() {
             values={values}
             onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
             errors={errors}
+            revalidate={revalidate}
             pending={pending}
           />
           <div className="flex justify-end border-t border-line pt-5">
@@ -189,7 +203,7 @@ export function ReportIncidentPage() {
           event.preventDefault();
           continueEditing();
         }}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6"
+        className="dialog-panel max-w-md"
       >
         <h2 id="discard-report-title" className="text-xl font-semibold tracking-tight">
           Discard incident report?

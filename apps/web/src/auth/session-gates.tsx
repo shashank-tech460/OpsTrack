@@ -6,6 +6,7 @@ import { Button, buttonClassName } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { EmptyState } from '../components/ui/empty-state';
 import { Notice } from '../components/ui/notice';
+import { PageTitle } from '../routes/page-title';
 import { paths } from '../routes/paths';
 import { useAuth } from './auth-provider';
 
@@ -13,6 +14,9 @@ export function SessionCheck() {
   const { state, retry } = useAuth();
   return (
     <Card className="mx-auto w-full max-w-md p-6 sm:p-8">
+      <PageTitle
+        name={state.status === 'unavailable' ? 'Session unavailable' : 'Checking session'}
+      />
       <h1 className="mb-4 text-2xl font-semibold tracking-tight">
         {state.status === 'unavailable' ? 'Could not check your session' : 'Checking your session'}
       </h1>
@@ -59,6 +63,7 @@ export function RequireAdmin() {
 
   return (
     <section className="space-y-6">
+      <PageTitle name="Access denied" />
       <PageHeader title="Access denied" />
       <EmptyState
         icon={ShieldAlert}

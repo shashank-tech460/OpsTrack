@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 export type FieldProps = { id: string; label: string; error?: string | undefined };
 export const fieldClassName =
-  'min-h-11 w-full min-w-0 rounded-lg border border-control bg-surface px-3 text-base placeholder:text-muted aria-invalid:border-negative';
+  'min-h-11 w-full min-w-0 rounded-lg border border-control bg-surface px-3 text-base placeholder:text-muted enabled:hover:border-muted aria-invalid:border-negative aria-invalid:hover:border-negative disabled:cursor-not-allowed disabled:bg-panel disabled:text-muted motion-safe:transition-colors motion-safe:duration-150';
 
 export function FieldError({ id, children }: { id: string; children: string }) {
   return (
@@ -22,7 +22,7 @@ export function fieldAccessibility(id: string, error?: string, describedBy?: str
 
 export function Field({ id, label, error, children }: FieldProps & { children: ReactNode }) {
   return (
-    <div className="grid content-start gap-2">
+    <div className="grid min-w-0 content-start gap-2">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>

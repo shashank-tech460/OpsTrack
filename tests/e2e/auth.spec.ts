@@ -4,6 +4,7 @@ import { signIn } from './workflow-helpers.js';
 test('protects a deep link and returns to it after real login', async ({ page, opsTrack }) => {
   await page.goto('/incidents?status=open&sort=created_asc#incident-filters');
   await expect(page).toHaveURL('/login');
+  await expect(page).toHaveTitle('Sign in · OpsTrack');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Email address')).toBeFocused();
   await expect(page.getByLabel('Email address')).toHaveAccessibleDescription(
@@ -13,6 +14,11 @@ test('protects a deep link and returns to it after real login', async ({ page, o
     'Enter a password of 1 to 128 bytes.',
   );
 
+  await page.getByLabel('Email address').fill(opsTrack.member.email);
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Email address')).not.toHaveAttribute('aria-invalid');
+  await expect(page.getByLabel('Password')).toBeFocused();
+  await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
   const response = page.waitForResponse('**/api/v1/auth/login');
   await signIn(page, opsTrack.member);
   const login = await response;
@@ -21,6 +27,7 @@ test('protects a deep link and returns to it after real login', async ({ page, o
   expect(await login.request().headerValue('Origin')).toBe(opsTrack.origin);
   await expect(page).toHaveURL('/incidents?status=open&sort=created_asc#incident-filters');
   await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Incidents · OpsTrack');
   await expect(page.getByLabel('Status')).toHaveValue('open');
   await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
   await expect(page.getByRole('heading', { name: 'No matching incidents' })).toBeVisible();
@@ -60,12 +67,14 @@ test('restores the session on reload and blocks a member from Services', async (
   await page.reload();
   expect((await response).status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page).toHaveTitle('Dashboard · OpsTrack');
   const cookie = (await page.context().cookies()).find(({ name }) => name === 'opstrack_sid');
   expect(cookie?.httpOnly).toBe(true);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 
   await page.goto('/services');
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
+  await expect(page).toHaveTitle('Access denied · OpsTrack');
   await expect(page.getByRole('link', { name: 'Services' })).toHaveCount(0);
 });
 
@@ -85,6 +94,7 @@ test('lets an administrator navigate to Services and sign out with session CSRF'
     'page',
   );
 
+  await expect(page).toHaveTitle('Services · OpsTrack');
   const before = await page.request.get('/api/v1/auth/me');
   const auth = await before.json();
   const response = page.waitForResponse('**/api/v1/auth/logout');
@@ -93,6 +103,7 @@ test('lets an administrator navigate to Services and sign out with session CSRF'
   expect(logout.status()).toBe(204);
   expect(await logout.request().headerValue('X-CSRF-Token')).toBe(auth.data.csrfToken);
   await expect(page.getByRole('status')).toHaveText('You have signed out.');
+  await expect(page).toHaveTitle('Sign in · OpsTrack');
   expect((await page.request.get('/api/v1/auth/me')).status()).toBe(401);
   expect((await page.context().cookies()).some(({ name }) => name === 'opstrack_sid')).toBe(false);
 });
@@ -157,6 +168,7 @@ test('recovers from a session-check outage and an interrupted login', async ({
   await page.goto('/dashboard');
   await expect(page.getByRole('alert')).toContainText('The database is temporarily unavailable.');
   await expect(page.getByRole('alert')).toContainText('Request ID auth-check-test');
+  await expect(page).toHaveTitle('Session unavailable · OpsTrack');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page).toHaveURL('/login');
 
@@ -203,6 +215,44 @@ test('falls back to the dashboard for a foreign return destination', async ({ pa
   await signIn(page, opsTrack.member);
   await expect(page).toHaveURL('/dashboard');
 });
+
+for (const role of ['admin', 'member'] as const) {
+  test(`keeps the ${role} drawer navigable at short reflow heights`, async ({ page, opsTrack }) => {
+    await page.setViewportSize({ width: 320, height: 200 });
+    await page.goto('/dashboard');
+    await signIn(page, opsTrack[role]);
+    const trigger = page.getByRole('button', { name: 'Open navigation' });
+    const drawer = page.getByRole('dialog', { name: 'Workspace navigation' });
+    const routes = drawer.getByRole('navigation').getByRole('link');
+    const names =
+      role === 'admin' ? ['Dashboard', 'Incidents', 'Services'] : ['Dashboard', 'Incidents'];
+    for (const height of [200, 225]) {
+      await page.setViewportSize({ width: 320, height });
+      await trigger.press('Enter');
+      await expect(drawer.getByRole('button', { name: 'Close navigation' })).toBeFocused();
+      await expect(routes).toHaveText(names);
+      await expect(routes.first()).toBeInViewport({ ratio: 1 });
+      for (const link of await routes.all()) {
+        await page.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport({ ratio: 1 });
+      }
+      await page.keyboard.press('Tab');
+      const logout = drawer.getByRole('button', { name: 'Sign out' });
+      await expect(logout).toBeFocused();
+      await expect(logout).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Shift+Tab');
+      await expect(routes.last()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+      await expect(drawer).toBeHidden();
+    }
+    await trigger.press('Enter');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(drawer).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeFocused();
+  });
+}
 
 test.describe('mobile workspace', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

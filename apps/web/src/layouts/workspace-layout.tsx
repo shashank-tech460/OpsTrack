@@ -34,6 +34,7 @@ export function WorkspaceLayout() {
 
   function openMenu() {
     menu.current?.showModal();
+    menu.current?.scrollTo(0, 0);
     closeButton.current?.focus();
     setMenuOpen(true);
   }
@@ -61,7 +62,7 @@ export function WorkspaceLayout() {
       <a className="skip-link" href="#content">
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-surface lg:block">
+      <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-surface lg:block">
         <WorkspaceNavigation
           user={user}
           header={<Brand />}
@@ -74,7 +75,7 @@ export function WorkspaceLayout() {
           <Brand />
           <Button
             variant="secondary"
-            className="min-h-11 w-11 px-0!"
+            size="icon"
             aria-label="Open navigation"
             aria-controls="mobile-navigation"
             aria-expanded={menuOpen}
@@ -102,7 +103,7 @@ export function WorkspaceLayout() {
         onClick={(event) => {
           if (event.target === event.currentTarget) closeMenu();
         }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(19rem,90vw)] max-w-none border-r border-line bg-surface text-ink"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(19rem,90vw)] max-w-none overflow-y-auto overscroll-contain border-r border-line bg-surface text-ink"
       >
         <WorkspaceNavigation
           user={user}
@@ -111,7 +112,7 @@ export function WorkspaceLayout() {
               <Brand onNavigate={closeMenu} />
               <Button
                 variant="ghost"
-                className="min-h-11 w-11 px-0!"
+                size="icon"
                 aria-label="Close navigation"
                 onClick={closeMenu}
                 ref={closeButton}

@@ -33,11 +33,14 @@ export function WorkspaceNavigation({
     .toLocaleUpperCase();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-full flex-col">
       <div className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-5">
         {header}
       </div>
-      <nav aria-label="Workspace" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">
+      <nav
+        aria-label="Workspace"
+        className="flex-auto space-y-1 px-3 py-5 [@media(max-height:26rem)]:py-2"
+      >
         {items
           .filter((item) => !item.adminOnly || user.role === 'admin')
           .map(({ path, label, icon: Icon }) => (

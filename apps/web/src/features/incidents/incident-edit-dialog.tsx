@@ -1,7 +1,8 @@
 import { incidentEditBodySchema } from '@opstrack/contracts';
 import type { IncidentDetail, Service } from '@opstrack/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Notice } from '../../components/ui/notice';
+import { useFieldErrors } from '../../hooks/use-field-errors';
 import type { IncidentMutation } from './incident-api';
 import { IncidentChangeFeedback } from './incident-change-feedback';
 import { IncidentDialog } from './incident-dialog';
@@ -37,21 +38,15 @@ export function IncidentEditDialog({
   refreshServices,
 }: ActionDialogProps & { services: readonly Service[]; refreshServices: () => void }) {
   const [draft, setDraft] = useState<IncidentFieldErrors>({});
-  const [errors, setErrors] = useState<IncidentFieldErrors>({});
   const [noChange, setNoChange] = useState(false);
   const fields = useRef<HTMLDivElement>(null);
+  const { errors, setErrors, revalidate } = useFieldErrors<IncidentField>(fields);
   const pending = state.status === 'pending';
   const busy = pending || state.status === 'refreshing';
   const canSubmit = allowed && (state.status === 'idle' || state.status === 'failed');
   const changedFields = (Object.keys(draft) as IncidentField[]).filter(
     (field) => draft[field]?.trim() !== incident[field],
   );
-
-  useEffect(() => {
-    if (Object.keys(errors).length) {
-      fields.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')?.focus();
-    }
-  }, [errors, services.length]);
 
   function change(field: IncidentField, value: string) {
     setNoChange(false);
@@ -82,7 +77,7 @@ export function IncidentEditDialog({
     if (result) {
       const serverErrors = incidentServerErrors(result.error);
       if (serverErrors.serviceId) refreshServices();
-      setErrors(serverErrors);
+      setErrors(serverErrors, input.data);
     }
   }
 
@@ -139,6 +134,7 @@ export function IncidentEditDialog({
           values={{ ...incident, ...draft }}
           onChange={change}
           errors={errors}
+          revalidate={revalidate}
           pending={busy || !allowed || state.status === 'review'}
         />
       </div>

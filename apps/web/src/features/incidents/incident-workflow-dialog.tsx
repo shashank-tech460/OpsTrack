@@ -1,8 +1,9 @@
 import { transitionBodySchema } from '@opstrack/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiClientError } from '../../api/client';
 import { TextAreaField } from '../../components/ui/native-fields';
 import { Notice } from '../../components/ui/notice';
+import { useFieldErrors } from '../../hooks/use-field-errors';
 import { actionLabels, mutations } from './incident-actions';
 import type { DialogAction } from './incident-actions';
 import { IncidentChangeFeedback } from './incident-change-feedback';
@@ -32,15 +33,11 @@ export function IncidentWorkflowDialog({
   acknowledge,
 }: ActionDialogProps & { action: Exclude<DialogAction, 'edit'> }) {
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState<{ message: string }>();
   const notesField = useRef<HTMLTextAreaElement>(null);
+  const { errors, setErrors, revalidate } = useFieldErrors<'notes'>(notesField);
   const pending = state.status === 'pending';
   const busy = pending || state.status === 'refreshing';
   const canSubmit = allowed && (state.status === 'idle' || state.status === 'failed');
-
-  useEffect(() => {
-    if (error) notesField.current?.focus();
-  }, [error]);
 
   async function submit() {
     if (action !== 'resolve') {
@@ -48,15 +45,15 @@ export function IncidentWorkflowDialog({
       return;
     }
     const input = transitionBodySchema.safeParse({ to: 'resolved', notes });
-    if (!input.success) {
-      setError({ message: 'Enter resolution notes of 1 to 2,000 characters.' });
+    if (!input.success || input.data.to !== 'resolved') {
+      setErrors({ notes: 'Enter resolution notes of 1 to 2,000 characters.' });
       return;
     }
-    setError(undefined);
+    setErrors({});
     const result = await onSubmit({ kind: 'transition', body: input.data });
     if (result?.error instanceof ApiClientError) {
       const message = result.error.fields?.notes?.[0];
-      if (message) setError({ message });
+      if (message) setErrors({ notes: message }, { notes: input.data.notes });
     }
   }
 
@@ -104,7 +101,14 @@ export function IncidentWorkflowDialog({
           label="Resolution notes"
           value={notes}
           onChange={(event) => setNotes(event.currentTarget.value)}
-          error={error?.message}
+          onBlur={() =>
+            revalidate(
+              'notes',
+              notes.trim(),
+              () => transitionBodySchema.safeParse({ to: 'resolved', notes }).success,
+            )
+          }
+          error={errors.notes}
           required
           rows={5}
           readOnly={busy || !allowed || state.status === 'review'}

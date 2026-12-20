@@ -8,6 +8,7 @@ import { ApiError } from '../../components/ui/api-error';
 import { Button } from '../../components/ui/button';
 import { Notice } from '../../components/ui/notice';
 import { TextField } from '../../components/ui/text-field';
+import { useFieldErrors } from '../../hooks/use-field-errors';
 import { saveService } from './service-api';
 
 export function ServiceDialog({
@@ -24,7 +25,7 @@ export function ServiceDialog({
   const input = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
-  const [fieldError, setFieldError] = useState<string>();
+  const { errors, setErrors, revalidate } = useFieldErrors<'name'>(input);
   const [failure, setFailure] = useState<{ error: unknown }>();
   const uncertain = failure && isUncertainMutation(failure.error);
 
@@ -33,21 +34,16 @@ export function ServiceDialog({
     input.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (fieldError) input.current?.focus();
-  }, [fieldError]);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || uncertain) return;
-    setFieldError(undefined);
+    setErrors({});
     setFailure(undefined);
     const result = serviceNameBodySchema.safeParse({
       name: new FormData(event.currentTarget).get('name'),
     });
     if (!result.success) {
-      setFieldError('Enter a service name of 1 to 80 characters.');
-      input.current?.focus();
+      setErrors({ name: 'Enter a service name of 1 to 80 characters.' });
       return;
     }
 
@@ -59,10 +55,10 @@ export function ServiceDialog({
       onSaved(saved);
     } catch (error) {
       if (error instanceof ApiClientError && error.code === 'SERVICE_NAME_EXISTS') {
-        setFieldError(error.message);
+        setErrors({ name: error.message }, result.data);
       } else {
         const nameError = error instanceof ApiClientError ? error.fields?.name?.[0] : undefined;
-        setFieldError(nameError);
+        if (nameError) setErrors({ name: nameError }, result.data);
         setFailure({ error });
       }
     } finally {
@@ -79,7 +75,7 @@ export function ServiceDialog({
       onCancel={(event) => {
         if (submitting.current) event.preventDefault();
       }}
-      className="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-xl border border-line bg-surface p-5 text-ink shadow-xl sm:p-6"
+      className="dialog-panel max-w-md"
     >
       <h2 id="service-dialog-title" className="text-xl font-semibold tracking-tight">
         {service ? 'Rename service' : 'Create service'}
@@ -98,7 +94,11 @@ export function ServiceDialog({
           name="name"
           label="Service name"
           defaultValue={service?.name ?? ''}
-          error={fieldError}
+          onBlur={(event) => {
+            const name = event.currentTarget.value.trim();
+            revalidate('name', name, () => serviceNameBodySchema.safeParse({ name }).success);
+          }}
+          error={errors.name}
           required
           readOnly={pending}
         />

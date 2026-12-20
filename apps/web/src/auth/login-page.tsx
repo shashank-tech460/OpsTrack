@@ -9,6 +9,8 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Notice } from '../components/ui/notice';
 import { TextField } from '../components/ui/text-field';
+import { useFieldErrors } from '../hooks/use-field-errors';
+import { PageTitle } from '../routes/page-title';
 import { signInDestination } from '../routes/paths';
 import { useAuth } from './auth-provider';
 import { SessionCheck } from './session-gates';
@@ -21,14 +23,17 @@ export function LoginPage() {
   const form = useRef<HTMLFormElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const reason = state.status === 'anonymous' ? state.reason : undefined;
-  const [fields, setFields] = useState<FieldErrors>({});
+  const {
+    errors: fields,
+    setErrors: setFields,
+    revalidate,
+  } = useFieldErrors<keyof FieldErrors>(form);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    const invalid = form.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]');
-    invalid?.focus();
-  }, [fields]);
+  function check(field: keyof FieldErrors, value: string) {
+    revalidate(field, value, () => loginBodySchema.shape[field].safeParse(value).success);
+  }
 
   useEffect(() => {
     if (reason) title.current?.focus();
@@ -77,6 +82,7 @@ export function LoginPage() {
     <div className="m-auto w-full px-5 py-10 sm:px-8 sm:py-16">
       {state.status === 'anonymous' ? (
         <Card className="mx-auto w-full max-w-md p-6 sm:p-9">
+          <PageTitle name="Sign in" />
           <span className="mb-5 grid size-11 place-items-center rounded-xl bg-accent-wash text-accent-strong">
             <LockKeyhole aria-hidden="true" size={21} />
           </span>
@@ -106,6 +112,7 @@ export function LoginPage() {
               autoCapitalize="none"
               spellCheck={false}
               readOnly={pending}
+              onBlur={(event) => check('email', event.currentTarget.value)}
               error={fields.email}
               required
             />
@@ -116,10 +123,11 @@ export function LoginPage() {
               type="password"
               autoComplete="current-password"
               readOnly={pending}
+              onBlur={(event) => check('password', event.currentTarget.value)}
               error={fields.password}
               required
             />
-            <Button type="submit" disabled={pending} className="mt-1 min-h-11 w-full">
+            <Button type="submit" disabled={pending} size="field" className="mt-1 w-full">
               {pending ? 'Signing in…' : 'Sign in'}
               {pending ? (
                 <LoaderCircle aria-hidden="true" size={16} className="motion-safe:animate-spin" />

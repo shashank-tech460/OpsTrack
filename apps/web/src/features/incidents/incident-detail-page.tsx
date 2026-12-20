@@ -8,6 +8,7 @@ import { ReadError } from '../../components/ui/api-error';
 import { buttonClassName } from '../../components/ui/button';
 import { Notice } from '../../components/ui/notice';
 import { useAsyncRead } from '../../hooks/use-async-read';
+import { PageTitle } from '../../routes/page-title';
 import { readIncident } from './incident-api';
 import { IncidentNotFound } from './incident-not-found';
 import { incidentListPath } from './incident-query';
@@ -62,6 +63,7 @@ function IncidentDetailRead({
   if (state.status === 'error' && isIncidentMissing(state.error)) return <IncidentNotFound />;
   return (
     <div className="space-y-4">
+      <PageTitle name={state.status === 'error' ? 'Incident unavailable' : 'Loading incident'} />
       <PageHeader title="Incident details" />
       {state.status === 'error' ? (
         <ReadError

@@ -24,6 +24,7 @@ test('confirms dirty report Back navigation by keyboard and preserves all fields
   await signIn(page, opsTrack.member);
   await page.getByRole('link', { name: 'Report incident', exact: true }).first().click();
   await expect(page).toHaveURL(reportPath);
+  await expect(page).toHaveTitle('Report incident · OpsTrack');
   const title = 'Incomplete staging report';
   await fillReport(page, service.id, title);
   const back = page.getByRole('link', { name: 'Back to incidents' });
@@ -58,6 +59,9 @@ test('confirms dirty report Back navigation by keyboard and preserves all fields
   await expect(page.getByRole('heading', { name: 'Incidents', exact: true })).toBeFocused();
   await page.goBack();
   await expect(page.getByLabel('Incident title')).toHaveValue('');
+  await expect(page).toHaveTitle('Report incident · OpsTrack');
+  await page.goForward();
+  await expect(page).toHaveTitle('Incidents · OpsTrack');
 });
 
 test('pristine and cleared report forms return to the filtered list immediately', async ({
@@ -106,6 +110,20 @@ test('validates a report, preserves fields on server rejection and saves once un
     'Enter a description of 1 to 4,000 characters.',
   );
 
+  const titleField = page.getByLabel('Incident title');
+  await titleField.fill('x');
+  await titleField.press('Tab');
+  await expect(titleField).toHaveAttribute('aria-invalid', 'true');
+  await titleField.fill('Fixed');
+  await titleField.press('Tab');
+  await expect(titleField).not.toHaveAttribute('aria-invalid');
+  await expect(titleField).toHaveAccessibleDescription('');
+  await expect(page.getByLabel('Affected service')).toBeFocused();
+  await expect(page.getByLabel('Description')).toHaveAttribute('aria-invalid', 'true');
+  await page.getByLabel('Affected service').selectOption(service.id);
+  await expect(page.getByLabel('Affected service')).not.toHaveAttribute('aria-invalid');
+  await expect(page.getByLabel('Severity')).toHaveAccessibleDescription('Select a severity.');
+
   const title = 'Gateway health checks timing out';
   await fillReport(page, service.id, title);
   await page.route(
@@ -135,6 +153,14 @@ test('validates a report, preserves fields on server rejection and saves once un
     'Requests are timing out in the staging gateway.',
   );
 
+  const description = page.getByLabel('Description');
+  await description.press('Tab');
+  await expect(description).toHaveAccessibleDescription('Review the description.');
+  await description.fill('Updated description of the staging outage.');
+  await description.press('Tab');
+  await expect(description).not.toHaveAttribute('aria-invalid');
+  await expect(submit).toBeFocused();
+
   let posts = 0;
   let continueWrite = () => {};
   const held = new Promise<void>((resolve) => {
@@ -150,7 +176,10 @@ test('validates a report, preserves fields on server rejection and saves once un
   try {
     await submit.dblclick();
     await expect(page.getByRole('button', { name: 'Reporting…' })).toBeDisabled();
-    await page.getByRole('link', { name: 'Back to incidents' }).press('Enter');
+    const back = page.getByRole('link', { name: 'Back to incidents' });
+    await expect(back).toHaveAttribute('aria-disabled', 'true');
+    await expect(back).toHaveCSS('cursor', 'not-allowed');
+    await back.press('Enter');
     await expect(page).toHaveURL('/incidents/new');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   } finally {
@@ -180,6 +209,7 @@ test('keeps the draft and blocks automatic resubmission after a committed respon
 }) => {
   const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
   const service = await seedService(request, headers, 'Worker scheduler');
+  await page.setViewportSize({ width: 320, height: 200 });
   await page.goto('/incidents/new');
   await signIn(page, opsTrack.member);
   const title = 'Worker queue scheduling unavailable';
@@ -192,7 +222,25 @@ test('keeps the draft and blocks automatic resubmission after a committed respon
     await route.abort('failed');
   });
   await page.getByRole('button', { name: 'Submit incident' }).click();
+  const guidance =
+    'OpsTrack could not confirm the result. Check the incident list before submitting again.';
   await expect(page.getByRole('status')).toContainText('OpsTrack could not confirm the result.');
+  const check = page.getByRole('link', { name: 'Check incident list (opens in a new tab)' });
+  await expect(check).toBeFocused();
+  await expect(check).toHaveAccessibleDescription(guidance);
+  await expect(page.getByText(guidance)).toBeInViewport({ ratio: 1 });
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel('Environment')).toHaveValue('staging');
+  await expect(page.getByLabel('Severity')).toHaveValue('SEV2');
+  await expect(page.getByLabel('Description')).toHaveValue(
+    'Requests are timing out in the staging gateway.',
+  );
+  await page.keyboard.press('Tab');
+  const enable = page.getByRole('button', { name: 'I checked. Enable submission' });
+  await expect(enable).toBeFocused();
+  await expect(enable).toBeInViewport();
+  await page.setViewportSize({ width: 640, height: 400 });
+  await expect(enable).toBeFocused();
   await expect(page.getByRole('button', { name: 'Submit incident' })).toBeDisabled();
   await expect(
     page.getByRole('link', { name: 'Check incident list (opens in a new tab)' }),
@@ -208,6 +256,9 @@ test('keeps the draft and blocks automatic resubmission after a committed respon
   const result = apiPageSchema(incidentSummarySchema).parse(await persisted.json());
   expect(result.meta.total).toBe(1);
   expect(result.data[0]?.title).toBe(title);
+  await enable.press('Enter');
+  await expect(page.getByRole('button', { name: 'Submit incident' })).toBeEnabled();
+  await expect(page.getByLabel('Incident title')).toHaveValue(title);
   expect(posts).toBe(1);
 });
 
@@ -295,6 +346,8 @@ test('combines supported filters with literal title-prefix search', async ({
   await search.press('Enter');
   await expect(search).toHaveAccessibleDescription('Enter a title prefix of 2 to 80 characters.');
   await search.fill('TIMEOUT [EDGE]');
+  await search.press('Tab');
+  await expect(search).not.toHaveAttribute('aria-invalid');
   await search.press('Enter');
   await expect(page.getByRole('status')).toHaveText('1 of 1 incident');
   const rows = page.getByRole('table', { name: 'Incidents' }).getByRole('row');
@@ -312,6 +365,55 @@ test('combines supported filters with literal title-prefix search', async ({
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL('/incidents');
   await expect(rows).toHaveCount(8);
+});
+
+test('keeps full selected service names and filter values readable on narrow screens', async ({
+  page,
+  request,
+  opsTrack,
+}) => {
+  const headers = await signInApi(request, opsTrack.origin, opsTrack.admin);
+  const prefix = 'A'.repeat(79);
+  await seedService(request, headers, prefix + '1');
+  const service = await seedService(request, headers, prefix + '2');
+  const query = '?status=investigating&environment=development&serviceId=' + service.id;
+  await page.goto('/incidents' + query);
+  await signIn(page, opsTrack.member);
+  const selected = page.locator('p').filter({ hasText: service.name });
+  const status = page.getByLabel('Status', { exact: true });
+  const environment = page.getByLabel('Environment', { exact: true });
+  for (const width of [768, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page).toHaveURL('/incidents' + query);
+    await expect(page.getByLabel('Service', { exact: true })).toHaveValue(service.id);
+    await expect(selected).toBeVisible();
+    await expect(status).toHaveValue('investigating');
+    await expect(environment).toHaveValue('development');
+    for (const field of [status, environment]) {
+      expect(
+        await field.evaluate((control: HTMLSelectElement) => {
+          const style = getComputedStyle(control);
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.font = style.font;
+          const label = control.selectedOptions[0]?.text ?? '';
+          return (
+            control.clientWidth -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight) -
+            context.measureText(label).width
+          );
+        }),
+      ).toBeGreaterThanOrEqual(16);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByRole('link', { name: 'Report incident', exact: true }).press('Enter');
+  await page.getByLabel('Affected service').selectOption(service.id);
+  await expect(selected).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('button', { name: 'Submit incident' }).press('Enter');
+  await expect(page.getByLabel('Incident title')).toBeFocused();
+  await expect(page.getByLabel('Affected service')).toHaveValue(service.id);
 });
 
 test('paginates on the server and restores filters with Back, Forward and reload', async ({

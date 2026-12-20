@@ -280,6 +280,27 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 - Selected five losslessly optimized Edge screenshots, including a full-height detail capture for the entire timeline. Rewrote the README for project review, local setup, deployment configuration, verification, known limitations, and the four qualifying Code0 activities. Verified formatting, local Markdown links and anchors, screenshot paths and readability, and staged content. No application source, dependency, or lockfile changes.
 - The build passed with the two existing Rollup warnings about Zod annotations. Phase 11 left the regression baselines intact and did not rerun either suite. A25 and A27 are verified, bringing the checklist to 22 verified and six pending. A26 still requires public README verification. Hosted CI and the clean-checkout acceptance run are pending. Local commit subject `docs: finalize project documentation and demo screenshots`. [README](README.md), [assessment checklist](ASSESSMENT_CHECKLIST.md)
 
+### Phase 11B.1 — Premium UI/UX design audit
+
+**Outcome — Review and implementation plan complete.** The local report at `.opstrack-local/reports/OpsTrack-11B.1.html` records 18 prioritized findings, rendered Edge evidence, source references and verification guidance. The review left the application and committed screenshots unchanged at `a9059aa`.
+
+### Phase 11B.2A — Priority UI defects and shared foundations
+
+**Scope — Five defects and the control and dialog work from f10.** Started from clean `main` at `a9059aa` with the D-drive initializer. Reused installed Microsoft Edge 159.0.4402.55, the compiled web application and isolated MongoDB fixtures.
+
+- **f1** — After the server returned 201, aborting delivery left focus on the document body. The recovery notice started 361 CSS pixels above the viewport at actual 200% zoom and about 740 above it at 400%. Recovery now scrolls the guidance into view and focuses the described list link once. The status panel started 3px from the top at both zoom levels. Playwright checks the retained draft, one POST, one persisted incident, visible guidance, disabled submission and explicit re-enabling.
+- **f2** — The generic OpsTrack title did not identify the route. Centralized title formatting uses fixed screen names with an OpsTrack suffix, including session checks, access denial, incident loading, unavailable and missing records. Redirects, history navigation and sign-out update the title without including record content.
+- **f3** — Correcting an invalid report title and pressing Tab left the error and `aria-invalid` in place. Shared validation now rechecks errored text on blur and selections on change using the existing Zod schemas. Unchanged server-rejected values keep field feedback. Checked reporting, editing, resolution, title search, sign-in and service forms. Only a submission requests focus.
+- **f4** — Clipped native filters now give status and environment more space, stacking the lower controls at 320px. A long selected service name wraps below the control when it cannot fit. Verified 768, 390, 360 and 320px widths, URL-backed selections, 80-character names and page overflow.
+- **f5** — The 400% drawer had a 40px navigation area. A single scrolling drawer now gives navigation 156px at 320 × 200 CSS pixels. Checked both roles, keyboard access to routes and sign-out, Escape, focus restoration, reopening and desktop resize. Actual Edge zoom checks used 640 × 401 at 200% and 320 × 200 at 400%.
+- **f10, partial** — Reused existing color and focus tokens. Unified button sizes, pressed, hover and disabled states, field styling and scrollable native dialog frames. Reduced-motion emulation showed a zero-second button transition. Table styling remains for a later batch.
+
+**Changed files** under `apps/web/src/` include `app.tsx`, `styles.css`, `routes/page-title.tsx`, `hooks/use-field-errors.ts`, `auth/{login-page,session-gates}.tsx`, `components/ui/{button,native-fields,text-field}.tsx`, `layouts/workspace-{layout,navigation}.tsx`, `features/services/service-dialog.tsx`, `features/incidents/incident-{detail-page,dialog,edit-dialog,fields,filters,not-found,workflow-dialog,workspace}.tsx` and `features/incidents/report-incident-page.tsx`. Updated this log and `tests/e2e/{auth,incident-detail-navigation,incident-details,incidents,services,status}.spec.ts`.
+
+**Verification** — Final focused Playwright run passed **37 of 37** across the six updated specs and `incident-conflicts.spec.ts`. Added two role-specific short-drawer cases and a narrow-filter case. Extended existing cases for lost responses, titles, focus, validation and draft retention. The contract file `apps/api/test/contracts.test.ts` passed **5 of 5**. TypeScript, ESLint, Prettier, production build and Git whitespace checks passed. The build retained the two Rollup warnings about Zod annotations. Earlier checks caught an optional-property typing error, a button moving between pointer-down and click when validation cleared, and missed focus while the edit service select was disabled during catalog refresh. Corrected all three and retained the regression assertions. Final inspection found zero generated test databases or review server processes. No backend, dependencies, lockfile or committed screenshots changed. Checks covered Edge and keyboard behavior without screen-reader certification.
+
+**Follow-up** — Plan 11B.2B for dashboard refresh and density (f8), chart context (f11), sign-in guidance (f14), route and link visibility (f16) and optional password visibility (f18). Plan 11B.2C for mobile browsing and paging (f6), action hierarchy (f7), empty catalog guidance (f9), remaining table styling (f10), timeline repetition (f12), field guidance (f13), rename focus (f15) and optional filter chips (f17). Refresh screenshots after UI work. Reserve full regressions for system acceptance. The assessment stays at 22 verified and six pending with four qualifying Code0 activities. Hosted CI, clean checkout, public verification and candidate understanding remain pending.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -299,6 +320,9 @@ The finalized MVP includes local account provisioning and sign-in, member/admin 
 | 09B — Independent review verification and defect correction | Completed · PASS | Verified Code0 Activity 04, corrected three frontend defects, and passed the full Edge regression and a separate production HTTPS smoke. |
 | 10 — Comprehensive QA and CI | Completed · Local PASS | Verified the regression cases, compiled operator walkthrough, and workflow configuration. Hosted CI is pending Phase 12. |
 | 11 — Final documentation and visual polish | Completed · Local PASS | Finalized the README, captured the compiled app in Edge, and verified local documentation. |
+| 11B.1 — Premium UI/UX design audit | Completed | Recorded 18 findings and the staged correction plan in a local report. |
+| 11B.2A — Priority UI defects and shared foundations | Completed · Local PASS | Fixed f1–f5 and implemented the shared control and dialog subset of f10. |
+| 11B.2B and 11B.2C — Remaining UI work | Planned | Dashboard and shell, followed by incident and service refinements. |
 | 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
 
 ## Known blockers and risks
