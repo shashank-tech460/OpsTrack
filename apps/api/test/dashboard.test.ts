@@ -198,6 +198,26 @@ it('groups only eligible records across UTC boundaries and weights the mean by i
   });
 });
 
+it('counts a qualifying resolution with zero elapsed minutes as a measured mean', async () => {
+  const { incidents, fixture, resolution } = await setup();
+  const instant = new Date('2024-02-29T00:00:00.000Z');
+  await incidents.create(
+    fixture('Immediate recovery', {
+      status: 'resolved',
+      createdAt: instant,
+      resolution: resolution(instant.toISOString()),
+    }),
+  );
+  const metrics = await readDashboard(incidents, new Date('2024-03-01T09:15:00+05:30'));
+  expect(metrics).toMatchObject({
+    resolvedCount: 1,
+    meanResolutionMinutes: 0,
+  });
+  expect(metrics.resolvedByDay.filter(({ count }) => count > 0)).toEqual([
+    { date: '2024-02-29', count: 1 },
+  ]);
+});
+
 it('recalculates after real resolve, reopen, re-resolve, close and soft-delete writes', async () => {
   const { client, member, admin, incidents, serviceId, metrics } = await setup();
   const response = await client

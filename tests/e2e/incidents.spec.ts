@@ -474,6 +474,28 @@ test('paginates on the server and restores filters with Back, Forward and reload
   await expect(page.getByLabel('Sort by')).toHaveValue('created_asc');
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('open');
   await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
+
+  const mixed = `/incidents?q=Paging&serviceId=${service.id}&status=invalid&severity=SEV2&severity=SEV1&limit=2&unknown=value`;
+  for (const navigate of [() => page.goto(mixed), () => page.reload()]) {
+    const list = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === '/api/v1/incidents' && url.searchParams.get('q') === 'Paging';
+    });
+    await navigate();
+    const response = await list;
+    expect(response.status()).toBe(200);
+    expect(Object.fromEntries(new URL(response.url()).searchParams)).toEqual({
+      q: 'Paging',
+      serviceId: service.id,
+      limit: '2',
+    });
+    await expect(page.getByRole('searchbox', { name: 'Title starts with' })).toHaveValue('Paging');
+    await expect(page.getByLabel('Service', { exact: true })).toHaveValue(service.id);
+    await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toHaveValue('');
+    await expect(page.getByRole('combobox', { name: 'Severity', exact: true })).toHaveValue('');
+    await expect(page.getByRole('status')).toContainText('1–2 of 5 incidents');
+    await expect(page.getByRole('link', { name: 'Paging incident 5' })).toBeVisible();
+  }
 });
 
 test('does not replace a newer result with an older response even if abort is ignored', async ({

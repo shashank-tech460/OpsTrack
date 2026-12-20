@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { createApp, initializeApiRoutes } from '../../apps/api/src/app.js';
 import { provisionAccount, userModel } from '../../apps/api/src/auth/users.js';
 import { isDatabaseReady } from '../../apps/api/src/database.js';
+import type { Incident } from '../../apps/api/src/incidents/model.js';
 import { openTestDatabase } from '../../apps/api/test/test-database.js';
 
 type Account = { email: string; password: string; displayName: string };
@@ -13,6 +14,29 @@ export type TestServerInfo = {
   member: Account;
   secondMember: Account;
   admin: Account;
+};
+
+type Serialized<T> = T extends Date | Incident['_id']
+  ? string
+  : T extends object
+    ? { [K in keyof T]: Serialized<T[K]> }
+    : T;
+
+type FixtureDocuments = {
+  incidents: Incident;
+  services: {
+    _id: Incident['_id'];
+    name: string;
+    createdBy: Incident['_id'];
+    createdAt: Date;
+    updatedAt: Date;
+  };
+};
+
+export type FixtureCollection = keyof FixtureDocuments;
+export type DatabaseSnapshot<Collection extends FixtureCollection> = {
+  count: number;
+  record: Serialized<FixtureDocuments[Collection]> | null;
 };
 
 async function run() {
@@ -67,6 +91,15 @@ async function run() {
     if (!process.connected) return;
     process.send({ origin, member, secondMember, admin } satisfies TestServerInfo);
     for await (const [command] of commands) {
+      if (command?.type === 'inspect' && ['incidents', 'services'].includes(command.collection)) {
+        // Read directly from the allocated namespace, including soft-deleted records.
+        const collection = db.collection(command.collection);
+        const record = await collection.findOne({
+          _id: new database.connection.base.Types.ObjectId(command.id),
+        });
+        process.send({ record, count: await collection.countDocuments() });
+        continue;
+      }
       if (command !== 'expire') throw new Error('Unexpected browser test command.');
       const result = await db
         .collection('sessions')

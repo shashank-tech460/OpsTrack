@@ -10,6 +10,15 @@ import type { APIRequestContext, Page } from '@playwright/test';
 
 type Credentials = { email: string; password: string };
 
+export function dashboardMetric(page: Page, label: string) {
+  return page
+    .getByRole('region', { name: 'Incident summary' })
+    .locator('div')
+    .filter({ has: page.getByRole('term').filter({ hasText: label }) })
+    .getByRole('definition')
+    .first();
+}
+
 export async function signIn(page: Page, account: Credentials) {
   await page.getByLabel('Email address').fill(account.email);
   await page.getByLabel('Password').fill(account.password);

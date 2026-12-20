@@ -1,18 +1,19 @@
-import { apiSuccessSchema, dashboardWindowDays, incidentDetailSchema } from '@opstrack/contracts';
-import type { Page } from '@playwright/test';
+import {
+  apiSuccessSchema,
+  dashboardSchema,
+  dashboardWindowDays,
+  incidentDetailSchema,
+} from '@opstrack/contracts';
 import { expect, test } from './fixtures.js';
-import { seedIncident, seedService, signIn, signInApi } from './workflow-helpers.js';
+import {
+  dashboardMetric as metric,
+  seedIncident,
+  seedService,
+  signIn,
+  signInApi,
+} from './workflow-helpers.js';
 
-function metric(page: Page, label: string) {
-  return page
-    .getByRole('region', { name: 'Incident summary' })
-    .locator('div')
-    .filter({
-      has: page.getByRole('term').filter({ hasText: label }),
-    })
-    .getByRole('definition')
-    .first();
-}
+test.use({ locale: 'en-US' });
 
 test('displays persisted metrics and recent incidents with detail navigation on desktop', async ({
   page,
@@ -145,7 +146,7 @@ test('contains a blocked chart chunk while preserving metrics, exact counts and 
   await expect(page.getByRole('link', { name: incident.title })).toBeVisible();
 });
 
-test('shows zero counts, no available mean, and a report action in an empty workspace', async ({
+test('distinguishes a measured zero-minute mean from an empty dashboard', async ({
   page,
   opsTrack,
 }) => {
@@ -166,6 +167,31 @@ test('shows zero counts, no available mean, and a report action in an empty work
   ).toHaveText(['0', '0', '0', '0', '0', '0', '0']);
   const recent = page.getByRole('region', { name: 'Recent incidents' });
   await expect(recent).toContainText('No incidents have been reported.');
+  await page.route(
+    '**/api/v1/dashboard',
+    async (route) => {
+      const response = await route.fetch();
+      const { data } = apiSuccessSchema(dashboardSchema).parse(await response.json());
+      await route.fulfill({
+        response,
+        json: {
+          data: {
+            ...data,
+            resolvedCount: 1,
+            meanResolutionMinutes: 0,
+            resolvedByDay: data.resolvedByDay.map((bucket, index) => ({
+              ...bucket,
+              count: index === dashboardWindowDays - 1 ? 1 : 0,
+            })),
+          },
+        },
+      });
+    },
+    { times: 1 },
+  );
+  await page.getByRole('button', { name: 'Refresh dashboard' }).click();
+  await expect(metric(page, 'Resolved in window')).toHaveText('1');
+  await expect(metric(page, 'Mean resolution time')).toHaveText('0.0 min');
   await recent.getByRole('link', { name: 'Report incident' }).click();
   await expect(page).toHaveURL('/incidents/new');
 });
@@ -389,7 +415,7 @@ test('reserves summary space on first load and fits large daily counts at reflow
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('drops prior dashboard data when the visible tab discovers a different session', async ({
+test('drops prior dashboard and incident data when visible tabs discover a different session', async ({
   page,
   opsTrack,
   request,
@@ -403,6 +429,10 @@ test('drops prior dashboard data when the visible tab discovers a different sess
   await page.goto('/dashboard');
   await signIn(page, opsTrack.member);
   await expect(page.getByRole('link', { name: incident.title })).toBeVisible();
+  const detail = await page.context().newPage();
+  await detail.goto(`/incidents/${incident.id}`);
+  const title = detail.getByRole('heading', { name: incident.title });
+  await expect(title).toBeVisible();
   const session = await (await page.request.get('/api/v1/auth/me')).json();
   expect(
     (
@@ -416,18 +446,27 @@ test('drops prior dashboard data when the visible tab discovers a different sess
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(/\/api\/v1\/(dashboard|incidents\?)/, async (route) => {
+  await page.context().route(/\/api\/v1\/(dashboard|incidents[/?])/, async (route) => {
     await gate;
     await route.continue();
   });
   try {
+    await page.bringToFront();
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.getByRole('link', { name: 'Services' })).toBeVisible();
     await expect(page.getByText('Loading dashboard metrics…')).toBeVisible();
     await expect(page.getByRole('link', { name: incident.title })).toHaveCount(0);
     await expect(metric(page, 'Active incidents')).toHaveText('');
+    await detail.bringToFront();
+    await detail.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(detail.getByRole('link', { name: 'Services' })).toBeVisible();
+    await expect(detail.getByRole('status').filter({ hasText: 'Loading incident' })).toBeVisible();
+    await expect(title).toHaveCount(0);
+    await expect(detail.getByRole('region', { name: 'Activity timeline' })).toHaveCount(0);
   } finally {
     release();
   }
   await expect(page.getByRole('link', { name: incident.title })).toBeVisible();
+  await expect(title).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Remove incident' })).toBeVisible();
 });
