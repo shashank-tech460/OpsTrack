@@ -413,6 +413,27 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 - Inspected 165 tracked paths and 392 distinct blobs from 22 reachable baseline commits. Targeted checks identified no live credentials, private keys, database dumps, generated output, or files at least 1 MiB. Verified 15 Git ignore probes, 11 required documentation files and all ten README screenshots. Commit author and committer metadata contain one personal email address for review before publication.
 - Dropped both synthetic databases, stopped all phase fixture processes, verified closed phase listeners and confirmed the existing MongoDB service still answered. The assessment is **25 verified and three pending**. A01, A03 and A24 are verified. A19, A26 and A28 remain pending, along with hosted CI and submission.
 
+### Phase 12B — Public GitHub release and hosted CI
+
+Published OpsTrack as a public repository owned by `shashank-tech460` with `main` as the default branch. The release used a new GitHub repository and a regular push of the verified local history. All eight requested repository topics are present. [Public repository](https://github.com/shashank-tech460/OpsTrack)
+
+With the candidate's approval, replaced the author and committer email fields of all 23 existing commits with the account's GitHub noreply address. Verified original names, dates and time zones, messages, parent order, and file trees for every commit. GitHub attributed both identities on all 23 published commits to the intended account. The noreply email is configured for this Git repository. The original and rewritten release revisions have the same tree, `f433ba65b98c6a9fe70526e97ce49a52c31f0774`.
+
+| Prior evidence | Original revision | Published equivalent |
+| --- | --- | --- |
+| Phase 11C.5 tested source | `b58b7af26a6269a7ec8ce5ba84a192010a5b14c4` | `750de172d96663d0e01d93a1a2378549c61836c4` |
+| Phase 11C.5 regression evidence | `1de5ee423b483a3d6c32a060d3544015269f5f42` | `b1bf3526414f46559a49d320488a2b6f8a7d6316` |
+| Phase 12A clean-checkout source | `8cf7c21f55a47fc3beac76e878f714d91b3962ec` | `2de25d0ed896302ed072677f26aac236963b138e` |
+| Phase 12A evidence and release baseline | `cc6fa4d3dc96261d5173faaf19a1d14cbf9aa305` | `2fb12ecdfcbf82e5caca0ca04ea4654af4421661` |
+
+An anonymous Edge session verified the rendered README and ten other Markdown pages, 186 project link targets, ten PNG screenshot links, both inline README previews, and four Code0 activity sections. All seven Mermaid diagrams rendered as visible SVGs in GitHub's diagram viewers. The anonymous GitHub tree matched all 165 tracked release files and contained no local scratch paths or private artifacts. A19 and A26 are verified, bringing the checklist to **27 verified and one pending**. The candidate walkthrough and assessment email submission remain pending. [Screenshot gallery](https://github.com/shashank-tech460/OpsTrack#application-screenshots) · [Assessment checklist](ASSESSMENT_CHECKLIST.md)
+
+The first hosted run passed installation, TypeScript, ESLint, Prettier, production build, MongoDB readiness, and backend regression (**96 passed, one Windows-only provisioning test skipped**). Managed Chromium passed **52 of 55**. The run and its failure screenshots showed an ambiguous dashboard navigation selector, clipped filter labels at 360 px, and a service rename dialog that could miss immediate keyboard reopening while its native close event was pending. [Initial hosted workflow](https://github.com/shashank-tech460/OpsTrack/actions/runs/50676935306)
+
+Correction `3e841a8618bb7e97369e896c249c248d3a6172d7` waits for the incident route and targets the exact heading, gives Status and Environment more width in the narrow filter grid, and completes service dialog dismissal without waiting for the deferred native close event. Local Chromium verified three focused probes and five existing tests covering the affected behavior. API source, dependency versions, lockfile, and workflow configuration stayed at their prior revisions. [Correction commit](https://github.com/shashank-tech460/OpsTrack/commit/3e841a8618bb7e97369e896c249c248d3a6172d7)
+
+Hosted GitHub Actions passed on the corrected release. `npm ci`, TypeScript, ESLint, Prettier, production build and MongoDB readiness all passed. Vitest reported **96 passed and one Windows-only provisioning test skipped** across 11 files. Managed Chromium passed **55 of 55**. The verification documentation push triggers a separate hosted run for its exact revision. [Passing hosted run](https://github.com/shashank-tech460/OpsTrack/actions/runs/50677767247) · [Workflow runs on main](https://github.com/shashank-tech460/OpsTrack/actions/workflows/ci.yml?query=branch%3Amain)
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -443,7 +464,8 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 | 11C.5 — Final release regression | Completed · Local PASS | Passed the complete backend and Edge suites, static and build gates, and compiled HTTPS restart smoke. Clean setup belongs to Phase 12A. |
 | 11D — Final professional GitHub documentation | Partial pass | Verified the README, ten final screenshots, seven diagrams, and test report. Ignored scratch directory cleanup is pending. |
 | 12A — Essential release reproducibility | Completed · PARTIAL PASS | Verified fresh setup and focused acceptance. Automatic command review blocked temporary checkout deletion. |
-| 12 — Publication and submission | Pending | Verify hosted CI, public repository and screenshots, and the candidate walkthrough before submission. |
+| 12B — Public GitHub release and hosted CI | Completed · PASS | Published noreply history, verified public documentation and media, and passed hosted CI on the corrected release. |
+| Candidate walkthrough and assessment email | Pending | Verify independent understanding and submit the assessment. |
 
 ## Known blockers and risks
 
@@ -459,4 +481,4 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 
 ## Remaining assessment gates
 
-Hosted CI, public repository and screenshot checks, the candidate walkthrough, and submission remain pending.
+The candidate walkthrough and assessment email submission remain pending.

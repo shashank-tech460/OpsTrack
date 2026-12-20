@@ -145,7 +145,7 @@ npm run test:e2e
 
 The final local candidate passed **97 Vitest tests**, **55 Playwright tests in Edge**, and **one compiled HTTPS restart smoke**. A separate loopback performance probe used 600 incidents, 12 services, and 202 measured requests. The default incident-list p95 was **25.21 ms** and dashboard p95 was **8.54 ms**, with zero unexpected workload errors. [Consolidated test report](docs/TEST_REPORT.md)
 
-Phase 12A verified the README setup from a fresh checkout and exercised a focused incident workflow in Edge. GitHub Actions is configured to run sequential quality checks, the build, and both suites on Ubuntu with isolated MongoDB and managed Chromium. Hosted execution is pending. [Clean-checkout evidence](docs/ACCEPTANCE_TEST_PLAN.md#phase-12a-clean-checkout-verification) · [Workflow configuration](.github/workflows/ci.yml)
+Phase 12A verified the README setup from a fresh checkout and exercised a focused incident workflow in Edge. GitHub Actions runs quality checks, the build, and both test suites on Ubuntu with isolated MongoDB and managed Chromium. [Clean-checkout evidence](docs/ACCEPTANCE_TEST_PLAN.md#phase-12a-clean-checkout-verification) · [Hosted workflow runs](https://github.com/shashank-tech460/OpsTrack/actions/workflows/ci.yml?query=branch%3Amain)
 
 ## Code0 experience
 

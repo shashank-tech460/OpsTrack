@@ -69,7 +69,7 @@ Each job step gates the next. Screenshot upload applies to a failed Playwright t
 - The MongoDB 8.0 service has a container health check and binds its published port to runner loopback. After the build, a read-only ping through the compiled database module also verifies the runner-facing URI. Test fixtures generate all namespaces and credentials at runtime.
 - GitHub Actions references use full upstream release commit SHAs with version comments. The MongoDB image uses a patch tag and registry digest. Verify each reference against its official upstream release before updating it. The workflow grants repository contents read access and disables checkout credential persistence. [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 - Playwright reports failures in the Actions log and annotations. The seven-day artifact includes only synthetic failure screenshots matching `test-results/e2e/**/test-failed-*.png`. Tracing is disabled because it can capture auth state, cookies, and request payloads.
-- Validate workflow changes with `actionlint .github/workflows/ci.yml` when available. Hosted execution, including the Chromium suite and artifact upload, is pending Phase 12. [CI workflow](../.github/workflows/ci.yml)
+- Validate workflow changes with `actionlint .github/workflows/ci.yml` when available. Phase 12B records the hosted Chromium runs and the failure screenshot artifact from the first run. [CI workflow](../.github/workflows/ci.yml) · [Phase 12B evidence](../CODEX_PROGRESS.md#phase-12b--public-github-release-and-hosted-ci)
 
 ## Database isolation
 
