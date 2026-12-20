@@ -403,6 +403,16 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 - Verified Markdown, internal targets and anchors, PNG references and dimensions, and Git whitespace. Mermaid 11.4.1 parsed and rendered all seven diagrams locally in light and dark themes. GitHub rendering and public README verification remain pending publication. [GitHub Mermaid guidance](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)
 - Both capture runs dropped their synthetic databases and stopped their MongoDB, API, and Edge fixtures. The regular MongoDB service was still running. Automatic command approval blocked deletion of the Git-ignored phase scratch directory. The assessment remains **22 verified and six pending**, with **four qualifying Code0 activities**. Clean checkout in Phase 12A, hosted CI, public visibility and media verification, and the candidate walkthrough remain open.
 
+### Phase 12A — Essential release reproducibility
+
+**Partial pass.** Clean-checkout setup, focused acceptance and publication inspection are complete. Automatic command review blocked the single attempt to remove the temporary checkout. [Acceptance evidence](docs/ACCEPTANCE_TEST_PLAN.md#phase-12a-clean-checkout-verification)
+
+- Verified clean `main` at `8cf7c21f55a47fc3beac76e878f714d91b3962ec` and cloned the same revision to a fresh D-drive sibling. The checkout used its own caches and temporary files. `npm ci` completed in **13.351 s** on Node.js 22.17.1 and npm 10.9.2. A dedicated MongoDB 8.0.11 instance provided isolated development and deployment databases.
+- Reproduced the README provisioning failure caused by missing compiled shared contracts. Verified `npm run build -w @opstrack/contracts` followed by both documented PowerShell provisioning commands, then verified development startup, the production build (**10.571 s**) and compiled HTTPS startup with both health endpoints returning `200`.
+- Installed Edge exercised administrator service creation, member incident reporting, list and detail reload, Open to Resolved, dashboard count updates, and revocation of both sessions. Application source, tests, dependencies, and lockfile are unchanged. The **97 Vitest**, **55 Playwright**, and **one compiled HTTPS restart smoke** results from Phase 11C.5 still apply.
+- Inspected 165 tracked paths and 392 distinct blobs from 22 reachable baseline commits. Targeted checks identified no live credentials, private keys, database dumps, generated output, or files at least 1 MiB. Verified 15 Git ignore probes, 11 required documentation files and all ten README screenshots. Commit author and committer metadata contain one personal email address for review before publication.
+- Dropped both synthetic databases, stopped all phase fixture processes, verified closed phase listeners and confirmed the existing MongoDB service still answered. The assessment is **25 verified and three pending**. A01, A03 and A24 are verified. A19, A26 and A28 remain pending, along with hosted CI and submission.
+
 ### Phase status
 
 | Phase | Status | Outcome or planned scope |
@@ -432,7 +442,8 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 | 11C.4 — Resilience, accessibility and performance | Completed · PASS | Closed G07, G12 and G13 with storage fault recovery, targeted Edge accessibility and the bounded local workload. |
 | 11C.5 — Final release regression | Completed · Local PASS | Passed the complete backend and Edge suites, static and build gates, and compiled HTTPS restart smoke. Clean setup belongs to Phase 12A. |
 | 11D — Final professional GitHub documentation | Partial pass | Verified the README, ten final screenshots, seven diagrams, and test report. Ignored scratch directory cleanup is pending. |
-| 12 — Clean-checkout verification and publication | Pending | Verify setup from a clean checkout and publish the assessed repository. |
+| 12A — Essential release reproducibility | Completed · PARTIAL PASS | Verified fresh setup and focused acceptance. Automatic command review blocked temporary checkout deletion. |
+| 12 — Publication and submission | Pending | Verify hosted CI, public repository and screenshots, and the candidate walkthrough before submission. |
 
 ## Known blockers and risks
 
@@ -448,4 +459,4 @@ The plan assigns 11C.2 to authentication/security/API acceptance, 11C.3 to multi
 
 ## Remaining assessment gates
 
-Hosted CI, clean-checkout verification, public repository and screenshot checks, the candidate walkthrough, and submission remain pending.
+Hosted CI, public repository and screenshot checks, the candidate walkthrough, and submission remain pending.

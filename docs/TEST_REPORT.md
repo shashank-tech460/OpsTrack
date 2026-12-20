@@ -60,8 +60,12 @@ There were **zero unexpected errors or timeouts**. Twelve conditional edits retu
 
 The final `npm audit --omit=dev --json` reported **zero production vulnerabilities**. The full audit reported **two moderate development-only entries**, ESLint 10.9.1 and its affected minimatch 10.2.6 dependency, with zero high or critical findings. The development findings were accepted for the local gate. [Glob advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) · [Escaping advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4)
 
+## Phase 12A clean-checkout verification
+
+From clean revision `8cf7c21f55a47fc3beac76e878f714d91b3962ec`, `npm ci` passed in **13.351 s** and the production build passed in **10.571 s**. A fresh checkout exposed one README prerequisite. Building the shared contracts before running the provisioning wrapper resolved it. Both demo roles, development startup, compiled HTTPS startup and both health endpoints passed against dedicated MongoDB 8.0.11. Edge verified service creation, incident reporting and persisted detail, one resolution with dashboard updates, and logout with session revocation. This phase changed documentation only. The Phase 11C.5 full regression and HTTPS restart evidence continues to apply. [Phase 12A evidence](ACCEPTANCE_TEST_PLAN.md#phase-12a-clean-checkout-verification)
+
 ## Limitations and release gates
 
 - G14 stays deferred. The backend suite proves the retention boundary and previous resolution, while a browser fixture with a pretruncated record remains optional.
 - Local HTTPS evidence covers the supported single-hop proxy topology. Operational limits include one API process, in-process throttling, eventual TTL cleanup, bounded history, offset pagination, local drafts, and separate dashboard reads. [Architecture limitations](ARCHITECTURE.md#known-limitations)
-- G15 remains open for **Phase 12A clean-checkout verification and demonstration**, hosted Chromium/CI, public repository and README screenshot checks, and the candidate walkthrough. The assessment is **22/28 verified**, with **four verified Code0 activities**. [Checklist](../ASSESSMENT_CHECKLIST.md) · [Code0 evidence](CODE0_USAGE.md)
+- G15 has complete local verification. Hosted Chromium/CI, public repository and README screenshot checks, and the candidate walkthrough remain pending. Automatic command review blocked deletion of the Phase 12A temporary checkout. Commit metadata contain one personal email address for review before publication. The assessment is **25/28 verified**, with **four verified Code0 activities**. [Checklist](../ASSESSMENT_CHECKLIST.md) · [Code0 evidence](CODE0_USAGE.md)

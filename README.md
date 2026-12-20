@@ -107,9 +107,12 @@ Local `.env` files are Git-ignored. [API environment template](apps/api/.env.exa
 
 ### Provision accounts
 
+Build the shared contracts once before provisioning accounts in a fresh checkout. The provisioning script imports the compiled workspace package.
+
 Use the operator script against the intended database. Demo mode requires a loopback MongoDB URI and a development or test configuration. It creates `demo.admin@example.test` and `demo.member@example.test` with passwords you enter at masked prompts. Passwords require at least 12 Unicode code points and at most 128 UTF-8 bytes. Provisioning is create-only.
 
 ```powershell
+npm run build -w @opstrack/contracts
 & .\scripts\Provision-OpsTrackUser.ps1 -Demo -Role admin
 & .\scripts\Provision-OpsTrackUser.ps1 -Demo -Role member
 ```
@@ -142,7 +145,7 @@ npm run test:e2e
 
 The final local candidate passed **97 Vitest tests**, **55 Playwright tests in Edge**, and **one compiled HTTPS restart smoke**. A separate loopback performance probe used 600 incidents, 12 services, and 202 measured requests. The default incident-list p95 was **25.21 ms** and dashboard p95 was **8.54 ms**, with zero unexpected workload errors. [Consolidated test report](docs/TEST_REPORT.md)
 
-GitHub Actions is configured to run sequential quality checks, the build, and both suites on Ubuntu with isolated MongoDB and managed Chromium. Hosted execution and clean-checkout verification are pending. [Local and CI test plan](docs/TEST_PLAN.md#continuous-integration) · [Workflow configuration](.github/workflows/ci.yml)
+Phase 12A verified the README setup from a fresh checkout and exercised a focused incident workflow in Edge. GitHub Actions is configured to run sequential quality checks, the build, and both suites on Ubuntu with isolated MongoDB and managed Chromium. Hosted execution is pending. [Clean-checkout evidence](docs/ACCEPTANCE_TEST_PLAN.md#phase-12a-clean-checkout-verification) · [Workflow configuration](.github/workflows/ci.yml)
 
 ## Code0 experience
 
